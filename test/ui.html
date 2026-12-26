@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><title>Phone UI test</title><body style="margin:0;background:#555;display:flex;gap:12px;flex-wrap:wrap">
+<script>
+// Shows each state of the phone app side by side, and checks taps send the right messages
+const src=location.search.includes('src=')?location.search.split('src=')[1]:'../phone/assets/remote.html', out=[];
+const states={
+ pair:w=>w.onStatus('unpaired'), dpad:w=>on(w), limited:w=>on(w,'1'),
+ swipe:w=>{on(w);w.document.querySelector('[data-mode=touch]').click()},
+ point:w=>{on(w);w.document.querySelector('[data-mode=point]').click();w.document.querySelector('#toast').textContent=''},
+ settings:w=>{on(w);w.document.querySelector('#set').click()}, power:w=>{on(w);w.document.querySelector('#pwr').click()},
+ support:w=>{on(w);w.document.querySelector('#set').click();w.document.querySelector('#support').click()},
+ supportOther:w=>{states.support(w);w.document.querySelector('[data-amount=""]').click();const a=w.document.querySelector('#amount');a.value='1x50';a.dispatchEvent(new w.Event('input'));w.document.querySelector('#give').click()},
+ typing:w=>{on(w);w.onField(1)}};
+const on=(w,l='0')=>{w.onInfo(['Living room TV',l,'1280,720']);w.onStatus('connected')};
+fetch(src).then(r=>r.text()).then(async h=>{
+ const small=location.search.includes('small'), W=small?360:393, H=small?600:780;
+ for(const [n,f] of Object.entries(states)){
+  try{localStorage.clear()}catch{}
+  const i=document.createElement('iframe');i.width=W;i.height=H;i.style.border=0;i.id=n;document.body.append(i);
+  await new Promise(r=>{i.onload=r;i.srcdoc=h.replace('<script>',`<script>window.LOG=[];window.onerror=(m)=>parent.out.push('ERR '+m);window.Native=new Proxy({hasGyro:()=>true},{get:(t,k)=>t[k]||((...a)=>{LOG.push([k,...a]);if(k=='scan')setTimeout(()=>onFound([['ID1','Living room TV','192.168.1.20']]),30)})});localStorage.setItem('mode','dpad');<\/script><script>`)});
+  try{f(i.contentWindow)}catch(e){out.push('ERR '+n+' '+e)}
+  await new Promise(r=>setTimeout(r,120));
+  const d=i.contentDocument, sheet=[...d.querySelectorAll('.sheet')].find(s=>!s.hidden)||d;
+  for(const e of sheet.querySelectorAll('button,input,textarea')){const r=e.getBoundingClientRect(),q=e.id||e.ariaLabel||e.textContent;if(!r.width)continue;
+   if(!/checkbox|range/.test(e.type)&&(r.width<47.5||r.height<47.5))out.push(n+' small '+q+' '+Math.round(r.width)+'x'+Math.round(r.height));
+   if(sheet===d&&!e.closest('#keys')&&(r.right>W+1||r.bottom>H+1))out.push(n+' offscreen '+q);
+   if(e.tagName=='BUTTON'&&e.id!='who'&&e.scrollWidth>e.clientWidth+1)out.push(n+' clipped '+q)}
+ }
+ const L=(n,f)=>{const w=document.getElementById(n).contentWindow;w.LOG.length=0;f(w,s=>w.document.querySelector(s));return JSON.stringify(w.LOG.filter(x=>x[0]!='buzz'))};
+ const same=(n,g,e)=>out.push((g===e?'ok ':'FAIL ')+n+(g===e?'':' got '+g));
+ const wait=t=>new Promise(r=>setTimeout(r,t)), P=(w,el,t,x,y)=>el.dispatchEvent(new w.PointerEvent(t,{pointerId:1,clientX:x,clientY:y,bubbles:true}));
+ same('buttons',L('dpad',(w,q)=>{for(const k of [0,1,2,3,5,6,7,8,9,10,11,12,13,14,15])q('#remote [data-key="'+k+'"]').click()}),JSON.stringify([0,1,2,3,5,6,7,8,9,10,11,12,13,14,15].map(k=>['key',k])));
+ same('OK tap',L('dpad',(w,q)=>{q('#ok').click()}),'[["key",4]]');
+ let w=document.getElementById('dpad').contentWindow,o=w.document.querySelector('#ok');w.LOG.length=0;P(w,o,'pointerdown',5,5);await wait(650);P(w,o,'pointerup',5,5);same('OK hold',JSON.stringify(w.LOG.filter(x=>x[0]=='key')),'[["key",18]]');
+ same('point click',L('point',(w,q)=>q('#ok').click()),'[["button",0,true],["button",0,false]]');
+ same('calibrate',L('point',(w,q)=>{q('#set').click();q('#aim').click();q('#centre').click();q('#calib [data-close]').click()}).replace(/\["pointing",\w+,\w+\],?/g,'').replace(',]',']'),'[["aim",true],["aim",false]]');
+ same('scroll strip only when pointing',''+[document.getElementById('dpad'),document.getElementById('point')].map(i=>i.contentDocument.querySelector('#scroll').hidden),'true,false');
+ same('swipe right, down, tap',L('swipe',(w,q)=>{const t=q('#touch');P(w,t,'pointerdown',50,50);P(w,t,'pointermove',80,52);P(w,t,'pointermove',128,54);P(w,t,'pointermove',130,102);P(w,t,'pointerup',130,102);P(w,t,'pointerdown',50,50);P(w,t,'pointerup',51,50)}),'[["key",3],["key",3],["key",1],["key",4]]');
+ same('power',L('power',(w,q)=>{q('#sleep').click()}),'[["power",0],["pointing",false,true]]');
+ same('support sends nothing',L('supportOther',(w,q)=>q('#give').click()),'[]');
+ same('support text',document.getElementById('supportOther').contentDocument.querySelector('#give').textContent,'Give ₹150');
+ same('typing',L('typing',(w,q)=>{const t=q('#text');t.value+='Hi';t.dispatchEvent(new w.Event('input'));t.value=t.value.slice(0,-1);t.dispatchEvent(new w.Event('input'))}),'[["text","Hi"],["backspace",1]]');
+ document.title='done';window.DONE=true;
+});
+</script>

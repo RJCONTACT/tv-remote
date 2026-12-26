@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Calibration test</title><body style="margin:0;background:#555;display:flex;gap:12px;flex-wrap:wrap">
+<script>
+// The calibration panel in the phone app
+const out=[];(async()=>{for(const [n,src] of [['TV','../phone/assets/remote.html']])for(const [W,H] of [[393,780],[360,600]])for(const st of ['dpad','point','panel']){
+ const h=await (await fetch(src)).text(),i=document.createElement('iframe');i.width=W;i.height=H;i.style.border=0;document.body.append(i);try{localStorage.clear()}catch{}
+ await new Promise(r=>{i.onload=r;i.srcdoc=h.replace('<script>',`<script>window.LOG=[];window.onerror=m=>parent.out.push('ERR '+m);window.Native=new Proxy({hasGyro:()=>true},{get:(t,k)=>t[k]||((...a)=>LOG.push([k,...a]))});localStorage.setItem('mode','${st==='dpad'?'dpad':'point'}');<\/script><script>`)});
+ const w=i.contentWindow,q=s=>w.document.querySelector(s);w.onInfo(['My '+n,'0','3840,1080','1920,1080','1920,1080']);w.onStatus('connected');
+ const ok=(t,c)=>out.push((c?'ok ':'FAIL ')+n+' '+W+' '+st+' '+t);
+ const seen=e=>e.getBoundingClientRect().width>0;
+ q('#set').click();ok('calibrate is in Settings, only when pointing',seen(q('#aim'))===(st!=='dpad'));if(st!=='panel')q('#settings [data-close]').click();
+ if(n==='PC'&&st==='dpad'){w.LOG.length=0;q('[data-mouse="2"]').click();ok('middle click',JSON.stringify(w.LOG.filter(x=>x[0]=='button'))==='[["button",2,true],["button",2,false]]')}
+ if(st==='panel'){w.LOG.length=0;q('#aim').click();const b=q('#centre'),P=t=>b.dispatchEvent(new w.PointerEvent(t,{pointerId:1,bubbles:true}));
+  P('pointerdown');ok('asks you to aim',/Now aim/.test(q('#calMsg').textContent));P('pointerup');ok('says it worked',/Calibrated/.test(q('#calMsg').textContent));
+  const l=JSON.stringify(w.LOG.filter(x=>x[0]!='buzz'));ok('messages '+l,l.endsWith('["pointing",true,true],["aim",true],["aim",false]]'));
+  ok('back closes it',w.hostBack()===true&&q('#calib').hidden);q('#set').click();q('#aim').click();
+  w.LOG.length=0;q('#calib [data-close]').click();q('#set').click();ok('settings pauses, keeps tracking',JSON.stringify(w.LOG).endsWith('["pointing",true,false]]'));q('#aim').click();}
+ const root=[...w.document.querySelectorAll('.sheet')].find(s=>!s.hidden)||w.document;
+ for(const e of root.querySelectorAll('button')){const r=e.getBoundingClientRect();if(r.width&&(r.width<47.5||r.height<47.5||r.right>W+1||r.bottom>H+1||e.id!='who'&&e.scrollWidth>e.clientWidth+1))ok('fit '+(e.id||e.ariaLabel||e.textContent)+' '+Math.round(r.width)+'x'+Math.round(r.height),false)}
+}window.DONE=true})();
+</script>

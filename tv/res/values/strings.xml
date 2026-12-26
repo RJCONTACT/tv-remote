@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="about">Lets your paired phone control this TV. It reads the screen only to find the button you point at and to know when a text box is open. Nothing leaves your home network.</string>
+</resources>

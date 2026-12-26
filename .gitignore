@@ -1,0 +1,8 @@
+# Signing keys: never commit these. Keep a backup somewhere safe: updates must be signed with the same key.
+*.p12
+*.jks
+*.keystore
+# Files copied from a TV, and build output
+sdk/
+build/
+dist/
