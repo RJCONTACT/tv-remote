@@ -34,7 +34,7 @@ You need the phone app and one TV app. [All versions and release notes](https://
 - `phone/`: the phone app (Android 8 or later). The screen is one HTML file, `phone/assets/remote.html`.
 - `tv/`: the TV app. It receives messages from the paired phone and presses the TV's buttons. `tv/src` is shared, `tv/full` adds full control, and `tv/play` is the Google Play version without it.
 - `test/`: checks for the connection, pointer, scrolling and phone screens.
-- `release/`: the Play Store checklist and a draft privacy policy.
+- `release/`: a guide and packing script for testers, and a draft privacy policy.
 - `icon.py`: draws the icons and the TV banner.
 
 ## How it works
@@ -61,4 +61,3 @@ This writes the apps to `dist/`: `.apk` files to install directly and `.aab` fil
 - `release/tester.sh` packs both apps and a guide for outside testers.
 - The full version has only been used on one TV (Android 9). The Play version hasn't controlled a TV yet.
 - Some TVs turn off their Wi-Fi when asleep, so Wake may not work.
-- The rest is in `release/PLAY-STORE.md`.

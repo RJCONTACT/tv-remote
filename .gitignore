@@ -6,3 +6,5 @@
 sdk/
 build/
 dist/
+# Private notes, kept on the PC only
+release/PLAY-STORE.md
