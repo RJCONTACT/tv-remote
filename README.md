@@ -1,6 +1,6 @@
 # TV Remote
 
-Use an Android phone as a pointer, D-pad, swipe and keyboard remote for an Android TV. Private while it's being prepared for the Play Store.
+Use an Android phone as a pointer, D-pad, swipe and keyboard remote for an Android TV. It's being prepared for the Play Store.
 
 A personal side project by Rishik Jha, designed and built with AI (Claude). The TV version of [PC Remote](https://github.com/RJCONTACT/pc-remote).
 
