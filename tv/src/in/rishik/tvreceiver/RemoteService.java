@@ -18,7 +18,7 @@ import java.security.spec.*;
  * Runs in the background on the TV and turns messages from the phone into presses.
  * Figma analogy: the phone app is the design, this file is the prototype wiring.
  */
-public class RemoteService extends AccessibilityService implements Server.Events, Adb.Events {
+public class RemoteService extends AccessibilityService implements Server.Events {
     static volatile RemoteService me;           // so the TV app's screen can show what is going on
 
     /** Each phone button refers to one of these by number. */
@@ -32,10 +32,9 @@ public class RemoteService extends AccessibilityService implements Server.Events
     private static final int HOLD_OK = 18, DEL = 67, SLEEP = 223, WAKE = 224;
 
     volatile String phone, problem;
-    volatile String adbState = "off";
     private SharedPreferences prefs;
     private Server server;
-    private volatile Adb adb;
+    private Direct direct;                      // full control, in the version that has it (see tv/full and tv/play)
     private Handler act, ui;
     private HandlerThread thread;
     private WindowManager wm;
@@ -50,8 +49,16 @@ public class RemoteService extends AccessibilityService implements Server.Events
         thread = new HandlerThread("tv-actions");
         thread.start();
         act = new Handler(thread.getLooper());
+        direct = new Direct(this, prefs, act);
         size();
+        if (Direct.AVAILABLE || prefs.getBoolean("agreed", false)) begin();
+        else problem = "Press Turn on the remote to finish setting up";
+    }
+    /** Starts listening for the phone. The Play version waits until you've agreed on the TV. */
+    void begin() {
+        problem = null;
         act.post(new Runnable() { @Override public void run() {
+            if (server != null) return;
             try {
                 server = new Server(RemoteService.this, setting(prefs, "id", 16), name());
                 server.code(setting(prefs, "code", 8));
@@ -63,9 +70,7 @@ public class RemoteService extends AccessibilityService implements Server.Events
     @Override public void onDestroy() {
         me = null;
         if (server != null) server.stop();
-        Adb a = adb;
-        adb = null;
-        if (a != null) a.close();
+        if (direct != null) direct.close();
         hideCursor.run();
         if (thread != null) thread.quitSafely();
         super.onDestroy();
@@ -84,7 +89,7 @@ public class RemoteService extends AccessibilityService implements Server.Events
     void newCode() {
         final String c = Server.randomText(8);
         prefs.edit().putString("code", c).apply();
-        act.post(new Runnable() { @Override public void run() { try { server.code(c); } catch (Exception ignored) {} } });
+        act.post(new Runnable() { @Override public void run() { try { if (server != null) server.code(c); } catch (Exception ignored) {} } });
     }
     private void size() {
         Point p = new Point();
@@ -92,61 +97,17 @@ public class RemoteService extends AccessibilityService implements Server.Events
         if (p.x > 0 && p.y > 0) { w = p.x; h = p.y; }
     }
 
-    // ---------- Real key presses, through the TV's debugging port ----------
-    /** @param ask true = Android may show its "Allow debugging?" question on the TV */
-    void fullControl(boolean ask) {
-        Adb old = adb;
-        adb = null;
-        if (old != null) old.close();
-        try {
-            adb = connect(prefs, this, "exec:CLASSPATH='" + getPackageCodePath()
-                    + "' exec app_process /system/bin in.rishik.tvreceiver.Injector", ask);
-            adb.start();
-        } catch (GeneralSecurityException e) { adbState = "off"; }
-    }
-    /**
-     * Turns this service on. Many TVs have no accessibility page to do it from, so once you have
-     * allowed debugging on the TV, the setting is changed there. Other services stay as they are.
-     */
-    static Adb turnOn(SharedPreferences p, Adb.Events ev) throws GeneralSecurityException {
-        String s = "in.rishik.tvreceiver/in.rishik.tvreceiver.RemoteService", list = "enabled_accessibility_services";
-        return connect(p, ev, "exec:L=$(settings get secure " + list + "); case \"$L\" in *" + s + "*) ;; null|'') L=" + s
-                + ";; *) L=\"$L:" + s + "\";; esac; settings put secure " + list + " \"$L\"; settings put secure accessibility_enabled 1; echo READY", true);
-    }
-    private static Adb connect(SharedPreferences p, Adb.Events ev, String command, boolean ask) throws GeneralSecurityException {
-        KeyPair k = key(p);
-        String pub = Base64.encodeToString(Adb.publicKey((RSAPublicKey) k.getPublic()), Base64.NO_WRAP);
-        return new Adb(ev, k, pub, command, ask);
-    }
-    private static synchronized KeyPair key(SharedPreferences prefs) throws GeneralSecurityException {
-        KeyFactory f = KeyFactory.getInstance("RSA");
-        String a = prefs.getString("adbPrivate", ""), b = prefs.getString("adbPublic", "");
-        if (!a.isEmpty() && !b.isEmpty())
-            return new KeyPair(f.generatePublic(new X509EncodedKeySpec(Base64.decode(b, 0))),
-                    f.generatePrivate(new PKCS8EncodedKeySpec(Base64.decode(a, 0))));
-        KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
-        g.initialize(2048);
-        KeyPair k = g.generateKeyPair();
-        prefs.edit().putString("adbPrivate", Base64.encodeToString(k.getPrivate().getEncoded(), Base64.NO_WRAP))
-                .putString("adbPublic", Base64.encodeToString(k.getPublic().getEncoded(), Base64.NO_WRAP)).apply();
-        return k;
-    }
-    @Override public void onAdb(String s) {
-        if (Thread.currentThread() != adb) return;          // an older connection finishing
-        adbState = s;
-        if (s.equals("ready")) prefs.edit().putBoolean("full", true).apply();
-        // After a restart the port can take a while to open, and it closes if debugging is switched off and on
-        else if (!s.equals("waiting") && !s.equals("denied") && prefs.getBoolean("full", false)) {
-            act.removeCallbacks(again);
-            act.postDelayed(again, 15000);
-        }
-    }
-    private final Runnable again = new Runnable() { @Override public void run() { if (me != null && !full()) fullControl(false); } };
-    boolean full() { return adbState.equals("ready"); }
-    private boolean inject(String line) { Adb a = adb; return a != null && a.send(line); }
+    // ---------- Real key presses ----------
+    void fullControl(boolean ask) { direct.start(ask); }
+    String directState() { return direct.state; }
+    boolean full() { return direct.state.equals("ready"); }
+    private boolean inject(String line) { return direct.send(line); }
+    /** Android 13 and later lets this service press the arrow keys and OK itself. */
+    private boolean arrow(int k) { return Build.VERSION.SDK_INT >= 33 && k < 5 && performGlobalAction(16 + k); }  // GLOBAL_ACTION_DPAD_UP, DOWN, LEFT, RIGHT, CENTER
+    private boolean arrows() { return full() || Build.VERSION.SDK_INT >= 33; }
 
     // ---------- From the phone ----------
-    @Override public String info() { return name() + "\t" + (full() ? 0 : 1) + "\t" + w + "," + h; }
+    @Override public String info() { return name() + "\t" + (arrows() ? 0 : Direct.AVAILABLE ? 1 : 2) + "\t" + w + "," + h; }
     @Override public void onPhone(String ip) { phone = ip; if (ip == null) ui.post(hideCursor); }
     @Override public void onMessage(final byte[] m) {
         act.post(new Runnable() { @Override public void run() {
@@ -173,7 +134,7 @@ public class RemoteService extends AccessibilityService implements Server.Events
         if (k == HOLD_OK) { if (!inject("L 23")) act(focused(), AccessibilityNodeInfo.ACTION_LONG_CLICK); return; }
         if (k < 0 || k >= KEYS.length) return;
         ui.post(hideCursor);
-        if (!inject("K " + KEYS[k])) limited(k);
+        if (!inject("K " + KEYS[k]) && !arrow(k)) limited(k);
         if (k == 4 || k == 5 || k == 17) look();
         else if (field != 0 && k < 4) look();
     }
@@ -240,9 +201,9 @@ public class RemoteService extends AccessibilityService implements Server.Events
     }
     /** TV apps scroll by moving the highlight. Many, like YouTube, take a swipe on the screen for a click. */
     private void scroll(int d) {
-        if (full()) {
+        if (arrows()) {
             int n = steps.add(d, SystemClock.uptimeMillis());
-            for (int i = 0; i < Math.abs(n); i++) inject("K " + KEYS[n > 0 ? 0 : 1]);
+            for (int i = 0; i < Math.abs(n); i++) { int k = n > 0 ? 0 : 1; if (!inject("K " + KEYS[k])) arrow(k); }
             if (n != 0 && field != 0) look();
             return;
         }

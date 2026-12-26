@@ -9,6 +9,7 @@ const states={
  settings:w=>{on(w);w.document.querySelector('#set').click()}, power:w=>{on(w);w.document.querySelector('#pwr').click()},
  support:w=>{on(w);w.document.querySelector('#set').click();w.document.querySelector('#support').click()},
  supportOther:w=>{states.support(w);w.document.querySelector('[data-amount=""]').click();const a=w.document.querySelector('#amount');a.value='1x50';a.dispatchEvent(new w.Event('input'));w.document.querySelector('#give').click()},
+ donate:w=>states.support(w),
  typing:w=>{on(w);w.onField(1)}};
 const on=(w,l='0')=>{w.onInfo(['Living room TV',l,'1280,720']);w.onStatus('connected')};
 fetch(src).then(r=>r.text()).then(async h=>{
@@ -16,7 +17,7 @@ fetch(src).then(r=>r.text()).then(async h=>{
  for(const [n,f] of Object.entries(states)){
   try{localStorage.clear()}catch{}
   const i=document.createElement('iframe');i.width=W;i.height=H;i.style.border=0;i.id=n;document.body.append(i);
-  await new Promise(r=>{i.onload=r;i.srcdoc=h.replace('<script>',`<script>window.LOG=[];window.onerror=(m)=>parent.out.push('ERR '+m);window.Native=new Proxy({hasGyro:()=>true},{get:(t,k)=>t[k]||((...a)=>{LOG.push([k,...a]);if(k=='scan')setTimeout(()=>onFound([['ID1','Living room TV','192.168.1.20']]),30)})});localStorage.setItem('mode','dpad');<\/script><script>`)});
+  await new Promise(r=>{i.onload=r;i.srcdoc=(n=='donate'?h.replace(/upi: '[^']*'/,"upi: 'test.person@examplebank'").replace(/name: '[^']*'/,"name: 'Test Person'"):h.replace(/upi: '[^']*'/,"upi: ''")).replace('<script>',`<script>window.LOG=[];window.onerror=(m)=>parent.out.push('ERR '+m);window.Native=new Proxy({hasGyro:()=>true,donate:(...a)=>{LOG.push(['donate',...a]);return !window.NOUPI}},{get:(t,k)=>t[k]||((...a)=>{LOG.push([k,...a]);if(k=='scan')setTimeout(()=>onFound([['ID1','Living room TV','192.168.1.20']]),30)})});localStorage.setItem('mode','dpad');<\/script><script>`)});
   try{f(i.contentWindow)}catch(e){out.push('ERR '+n+' '+e)}
   await new Promise(r=>setTimeout(r,120));
   const d=i.contentDocument, sheet=[...d.querySelectorAll('.sheet')].find(s=>!s.hidden)||d;
@@ -38,7 +39,14 @@ fetch(src).then(r=>r.text()).then(async h=>{
  same('power',L('power',(w,q)=>{q('#sleep').click()}),'[["power",0],["pointing",false,true]]');
  same('support sends nothing',L('supportOther',(w,q)=>q('#give').click()),'[]');
  same('support text',document.getElementById('supportOther').contentDocument.querySelector('#give').textContent,'Give ₹150');
+ const msg=w=>w.document.querySelector('#donMsg').textContent;
+ same('donations off: no UPI ID shown',''+document.getElementById('support').contentDocument.querySelector('#copyUpi').hidden,'true');
+ same('donate preset',L('donate',(w,q)=>{q('[data-amount="249"]').click();q('#give').click()}),'[["donate","test.person@examplebank","Test Person",249]]');
+ same('donate other',L('donate',(w,q)=>{q('[data-amount=""]').click();q('#amount').value='150';q('#give').click()}),'[["donate","test.person@examplebank","Test Person",150]]');
+ same('donate nothing typed, zero or too much',L('donate',(w,q)=>{for(const v of ['','0','100001']){q('#amount').value=v;q('#give').click()}}),'[]');
+ same('copy UPI ID',L('donate',(w,q)=>q('#copyUpi').click()),'[["copy","test.person@examplebank"]]');
+ L('donate',(w,q)=>{w.NOUPI=true;q('[data-amount="99"]').click();q('#give').click();w.NOUPI=false});same('no UPI app',''+/No UPI app/.test(msg(document.getElementById('donate').contentWindow)),'true');
  same('typing',L('typing',(w,q)=>{const t=q('#text');t.value+='Hi';t.dispatchEvent(new w.Event('input'));t.value=t.value.slice(0,-1);t.dispatchEvent(new w.Event('input'))}),'[["text","Hi"],["backspace",1]]');
- document.title='done';window.DONE=true;
+ const p=document.createElement('pre');p.id='result';p.textContent=out.join('\n');document.body.append(p);document.title='done';window.DONE=true;
 });
 </script>

@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.rishik.tvremote"
-    android:versionCode="2" android:versionName="1.1">
-  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+    android:versionCode="3" android:versionName="1.2">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS"/>
   <application android:label="TV Remote" android:icon="@mipmap/icon" android:theme="@style/Remote" android:allowBackup="false">
     <!-- Stop the built-in browser engine sending usage statistics to Google -->
     <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
+    <!-- Android 16 ignores the portrait setting on tablets and foldables unless asked not to -->
+    <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true"/>
     <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait"
         android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|fontScale|locale|layoutDirection|navigation|touchscreen">

@@ -7,8 +7,9 @@ A personal side project by Rishik Jha, designed and built with AI (Claude). The 
 ## What's here
 
 - `phone/`: the phone app (Android 8 or later). The screen is one HTML file, `phone/assets/remote.html`.
-- `tv/`: the TV app. It receives messages from the paired phone and presses the TV's buttons.
+- `tv/`: the TV app. It receives messages from the paired phone and presses the TV's buttons. `tv/src` is shared, `tv/full` adds full control, and `tv/play` is the Google Play version without it.
 - `test/`: checks for the connection, pointer, scrolling and phone screens.
+- `release/`: the Play Store checklist and a draft privacy policy.
 - `icon.py`: draws the icons and the TV banner.
 
 ## How it works
@@ -19,18 +20,18 @@ A personal side project by Rishik Jha, designed and built with AI (Claude). The 
 
 ## Build
 
-On Ubuntu:
+On Ubuntu. `build.sh` lists the three files from Google to put in `sdk/dl/` first.
 
 ```sh
-sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless
+sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless unzip
 mkdir -p sdk && adb pull /system/framework/framework-res.apk sdk/
 bash build.sh
 ```
 
-This writes `dist/TV-Remote-Phone.apk` and `dist/TV-Remote-TV.apk`. Without a `signing.p12`, the first build makes a new one, and apps signed with it won't install over the current ones.
+This writes the apps to `dist/`: `.apk` files to install directly and `.aab` files for Google Play. Without a `signing.p12`, the first build makes a new one, and apps signed with it won't install over the current ones.
 
 ## Not done yet
 
-- **Support this app** is a design only. It doesn't take payments.
-- It has only been used on one TV (Android 9).
-- Check the Play Store's rules on accessibility access and debugging before a release.
+- **Support this app** opens a UPI app, but stays off until the UPI ID and name are filled in in `phone/assets/remote.html`. No real payment has been tried.
+- The full version has only been used on one TV (Android 9). The Play version hasn't controlled a TV yet.
+- The rest is in `release/PLAY-STORE.md`.

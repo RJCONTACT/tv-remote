@@ -57,7 +57,21 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
             @Override public void onPageFinished(WebView v, String url) { if (resumed) connectSaved(); }
         });
         web.addJavascriptInterface(new Bridge(), "Native");
-        setContentView(web);
+        final android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.setBackgroundColor(0xFF0A1322);
+        frame.addView(web);
+        setContentView(frame);
+        // Android 15 and later draw apps behind the status bar, navigation bar and keyboard: leave room for them
+        if (Build.VERSION.SDK_INT >= 35) frame.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets w) {
+                android.graphics.Insets i = w.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            }
+        });
+        // Android 16 no longer calls onBackPressed
+        if (Build.VERSION.SDK_INT >= 36) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,
+                new android.window.OnBackInvokedCallback() { @Override public void onBackInvoked() { back(); } });
         web.loadUrl("file:///android_asset/remote.html");
     }
 
@@ -105,7 +119,8 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         return super.dispatchKeyEvent(e);
     }
     /** Closes a panel first; leaving the app takes two swipes so you can't do it by accident. */
-    @Override public void onBackPressed() {
+    @Override public void onBackPressed() { back(); }
+    private void back() {
         web.evaluateJavascript("hostBack()", new ValueCallback<String>() {
             @Override public void onReceiveValue(String handled) {
                 if ("true".equals(handled)) return;
@@ -224,6 +239,16 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
                 if (show) { web.requestFocus(); m.showSoftInput(web, 0); }
                 else m.hideSoftInputFromWindow(web.getWindowToken(), 0);
             }});
+        }
+        /** Opens the donor's own UPI app with everything filled in; they check it and pay there. @return false when there is none */
+        @JavascriptInterface public boolean donate(String upi, String name, int rupees) {
+            Uri pay = new Uri.Builder().scheme("upi").authority("pay").appendQueryParameter("pa", upi).appendQueryParameter("pn", name)
+                    .appendQueryParameter("am", rupees + ".00").appendQueryParameter("cu", "INR").appendQueryParameter("tn", "TV Remote").build();
+            try { startActivity(new Intent(Intent.ACTION_VIEW, pay)); return true; }
+            catch (ActivityNotFoundException e) { return false; }
+        }
+        @JavascriptInterface public void copy(String t) {
+            ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("UPI ID", t));
         }
         @JavascriptInterface public void buzz() {
             runOnUiThread(new Runnable() { @Override public void run() {

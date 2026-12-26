@@ -201,11 +201,12 @@ input[type=range]{width:100%;accent-color:var(--accent);height:48px}
 </div>
 <div class="sheet" id="donate" role="dialog" aria-modal="true" aria-labelledby="h-don" hidden>
   <h1 id="h-don" tabindex="-1">Support this app</h1>
-  <p>TV Remote is free, with no ads. If it's useful to you, you can chip in towards its upkeep.</p>
+  <p>TV Remote is free, with no ads. If it's useful to you, you can chip in towards its upkeep. It doesn't unlock anything extra.</p>
   <div id="amounts" role="group" aria-label="Amount"><button data-amount="49">₹49</button><button data-amount="99">₹99</button><button data-amount="249">₹249</button><button data-amount="">Other</button></div>
   <label id="otherBox" hidden>Amount in rupees<input type="text" id="amount" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="150" aria-describedby="donMsg"></label>
   <p id="donMsg" role="alert"></p>
   <button id="give" class="on"></button>
+  <button id="copyUpi" hidden></button>
   <button data-close>Not now</button>
 </div>
 <div id="toast" role="status"></div>
@@ -241,7 +242,7 @@ function onStatus(s){
 }
 function onInfo(p){                                // name, limited, screen size
   $('#name').textContent = p[0];
-  warn = p[1] === '1' ? 'Limited control. Allow full control on the TV' : ''; paintState();
+  warn = p[1] === '1' ? 'Limited control. Allow full control on the TV' : p[1] === '2' ? 'Basic control. Some apps may not respond' : ''; paintState();
 }
 
 // ---------- Pressing ----------
@@ -414,12 +415,28 @@ $('#speed').oninput = e => { store.set('speed', e.target.value); N.speed(+e.targ
 $('#auto').checked = store.get('auto', '1') === '1'; $('#auto').onchange = e => store.set('auto', e.target.checked ? '1' : '0');
 
 // ---------- Support ----------
-// Only the screen exists so far. Nothing is charged or sent; payment goes in pay() later.
+// Opens the phone's own UPI app with the amount filled in. All of it goes to the developer and it unlocks nothing,
+// which is why it doesn't have to use Google Play's billing. The app never sees whether the payment went through.
+// Fill in both lines to turn donations on. Check the UPI ID letter by letter: money sent to a wrong one can't be pulled back.
+const PAYEE = {
+  upi: '',        // for example name@bank
+  name: '',       // the name your bank shows for that UPI ID
+};
+const MOST = 100000;
+const canDonate = () => /^[\w.-]{2,}@[a-z][a-z0-9]+$/i.test(PAYEE.upi) && !!PAYEE.name.trim();
 let amount = 99;
-function pay(rupees){ $('#donMsg').textContent = 'Donations aren’t open yet, so nothing was charged. Thank you for the thought!'; }
+function pay(rupees){
+  const say = t => { $('#donMsg').textContent = t; };
+  if (!canDonate()) return say('Donations aren’t open yet, so nothing was charged. Thank you for the thought!');
+  if (rupees > MOST) return say('UPI allows up to ₹1,00,000 at a time.');
+  say(N.donate(PAYEE.upi, PAYEE.name, rupees) ? 'Finish in your UPI app. It will show whether the payment went through. Thank you!'
+    : 'No UPI app found on this phone. You can copy the UPI ID and pay from another one.');
+}
+$('#copyUpi').onclick = () => { N.copy(PAYEE.upi); $('#donMsg').textContent = 'UPI ID copied.'; };
 function paintAmount(){
   $$('#amounts button').forEach(b => { const on = b.dataset.amount === (amount === null ? '' : String(amount)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('#otherBox').hidden = amount !== null; $('#donMsg').textContent = '';
+  $('#copyUpi').hidden = !canDonate(); $('#copyUpi').textContent = 'Copy UPI ID: ' + PAYEE.upi;
   const n = amount ?? +$('#amount').value; $('#give').textContent = n ? 'Give ₹' + n : 'Give';
 }
 $$('#amounts button').forEach(b => b.onclick = () => { amount = b.dataset.amount ? +b.dataset.amount : null; paintAmount(); if (amount === null) $('#amount').focus(); });
