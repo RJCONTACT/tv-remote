@@ -5,107 +5,155 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TV Remote</title>
 <style>
-/* CSS variables = Figma Variables. Change one here and every layer using it updates. */
+/* Android's current look: Material 3 Expressive, in the app's blue. Sizes, corners and motion follow Google's own values.
+   CSS variables = Figma Variables. Change one here and every layer using it updates. */
 :root{
-  --bg:#0a1322;
-  --surface:rgba(150,190,255,.13); --raised:rgba(165,200,255,.22); --pressed:rgba(180,212,255,.34);
-  --edge:#7f95b5; --rim:rgba(200,222,255,.20); --shine:rgba(225,238,255,.30);
-  --text:#f1f6ff; --muted:#bccbe2; --accent:#62adff; --accent-deep:#4896ff; --on-accent:#03132b;
-  --good:#79dba0; --bad:#ff9d8e; --gap:12px;
-  /* Glass = an Effect Style: translucent fill + thin rim + lit top edge.
-     Real background blur is used only on Overlays, so the remote itself stays light on battery. */
-  --glass:inset 0 0 0 1px var(--rim),inset 0 1px 0 var(--shine);
+  /* Colour roles: solid layers, each a step lighter, instead of see-through glass */
+  --bg:#0d131c; --low:#161d28; --surface:#1b2431; --raised:#253040; --pressed:#34435a;
+  --text:#e7eef9; --muted:#bac7db; --edge:#8996ab;
+  --accent:#7cbaff; --on-accent:#00274f; --box:#0f4a88; --on-box:#dbe9ff; --soft:#33475f; --on-soft:#d8e6fb;
+  --good:#7fdca6; --bad:#ffb0a4; --gap:12px;
+  /* Springs: shapes overshoot a little, colours don't */
+  --spring:.35s cubic-bezier(.42,1.67,.21,.9); --settle:.5s cubic-bezier(.38,1.21,.22,1); --fade:.15s cubic-bezier(.31,.94,.34,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 /* body = the phone Frame: vertical Auto Layout */
-html{background:radial-gradient(90% 46% at 12% 22%,rgba(46,120,255,.42),transparent 70%),radial-gradient(85% 44% at 95% 74%,rgba(30,170,235,.30),transparent 70%),var(--bg)}
-body{color:var(--text);font:500 15px/1.35 system-ui,sans-serif;
+html{background:var(--bg)}
+body{color:var(--text);font:500 15px/1.35 "Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif;
   display:flex;flex-direction:column;gap:var(--gap);padding:10px 18px 14px}
-button{border:0;background:var(--surface);box-shadow:var(--glass);color:var(--text);font:inherit;padding:0;touch-action:none;
-  display:flex;align-items:center;justify-content:center}
+button{border:0;background:var(--raised);color:var(--text);font:inherit;padding:0;touch-action:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-radius var(--spring),flex-grow var(--spring),transform var(--spring),background-color var(--fade),color var(--fade)}
 button.down{background:var(--pressed)}         /* .down = Pressed variant */
-svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+/* Every icon is a Material Symbol (Rounded, 24 dp), pasted in from Google's own set */
+svg{width:24px;height:24px;fill:currentColor;pointer-events:none}
 
 header{display:flex;align-items:center;gap:8px;flex:none}
-#who{box-shadow:none;flex:1;min-width:0;background:none;display:block;text-align:left;min-height:48px}
+#who{flex:1;min-width:0;background:none;display:block;text-align:left;min-height:48px}
 #who b,#who span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#who b{font-size:17px;font-weight:600}
+#who b{font-size:20px;line-height:1.3;font-weight:600}
 #who #state{white-space:normal}
 #state{color:var(--muted);font-size:14px}
 #state.good{color:var(--good)}#state.bad{color:var(--bad)}
-.round{width:48px;height:48px;border-radius:50%;flex:none}
-.on{background:linear-gradient(var(--accent),var(--accent-deep))!important;color:var(--on-accent)!important;font-weight:600}
+.round{width:48px;height:48px;border-radius:24px;flex:none}
+.round:active{border-radius:12px}
+.on{background:var(--accent)!important;color:var(--on-accent)!important;font-weight:600}
 
-/* Mode switch = one Component with three Variants */
-#modes{display:flex;background:var(--surface);box-shadow:var(--glass);border-radius:28px;padding:4px;flex:none}
-#modes button{box-shadow:none;flex:1 1 auto;height:48px;border-radius:24px;background:none;color:var(--muted)}
-#modes .on{background:var(--raised)!important;color:var(--text)!important;box-shadow:var(--glass)}
+/* Mode switch = connected button group: outer corners round, inner corners small, the chosen one becomes a full pill */
+#modes{display:flex;gap:2px;flex:none}
+#modes button{flex:1 1 auto;height:56px;border-radius:8px;color:var(--muted)}
+#modes button:active{border-radius:4px}
+#modes button:first-child{border-radius:28px 8px 8px 28px}
+#modes button:first-child:active{border-radius:28px 4px 4px 28px}
+#modes button:last-child{border-radius:8px 28px 28px 8px}
+#modes button:last-child:active{border-radius:4px 28px 28px 4px}
+#modes button.on{border-radius:28px}
 
 /* Stage = fills the leftover height ("Fill container") */
 #stage{flex:1;min-height:0;display:flex;gap:var(--gap)}
 #main{flex:1;min-width:0;display:grid;place-items:center;container-type:size;position:relative}
-#pad{width:min(74vw,44vh);width:min(100cqw,100cqh);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--surface);box-shadow:var(--glass);
+#pad{width:min(74vw,44vh);width:min(100cqw,100cqh);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--surface);
   display:grid;grid-template:1fr 1.5fr 1fr/1fr 1.5fr 1fr}
-#pad button{background:none;box-shadow:none}
-#pad button.down{background:var(--raised)}
+#pad button{background:none}
+#pad svg{width:56px;height:56px;padding:14px;border-radius:28px;transition:border-radius var(--spring),transform var(--spring),background-color var(--fade)}
+#pad .down svg{background:var(--pressed);border-radius:16px;transform:scale(1.12)}
 #pad .u{grid-area:1/1/2/4}#pad .l{grid-area:2/1}#pad .r{grid-area:2/3}#pad .d{grid-area:3/1/4/4}
-#pad .ok{grid-area:2/2;border-radius:50%;background:linear-gradient(var(--accent),var(--accent-deep));color:var(--on-accent);box-shadow:var(--glass);font-size:18px;font-weight:600}
-#pad .ok.down{background:#a9d2ff}
-.touch{width:100%;height:100%;border-radius:28px;background:var(--surface);box-shadow:var(--glass);touch-action:none;
+/* OK = Material's cookie shape; pressing morphs it into a rounded square (both drawn in the script) */
+#pad .ok{grid-area:2/2;margin:-3%;background:var(--accent);color:var(--on-accent);font-size:20px;font-weight:600;
+  clip-path:var(--cookie,circle(50%));transition:clip-path var(--spring),transform var(--spring),background-color var(--fade)}
+#pad .ok.down{background:#a9d2ff;clip-path:var(--squircle,circle(46%));transform:scale(.96)}
+.touch{width:100%;height:100%;border-radius:32px;background:var(--surface);touch-action:none;
   display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px;font-size:15px}
-#centre{height:96px;border-radius:30px;font-size:17px;touch-action:none}
-#scroll{width:48px;flex:none;border-radius:23px;background:var(--surface);box-shadow:var(--glass);touch-action:none;color:var(--muted);
+#centre{height:96px;border-radius:48px;font-size:18px;touch-action:none}
+#centre.down,#centre:active{border-radius:16px}
+#scroll{width:48px;flex:none;border-radius:24px;background:var(--surface);touch-action:none;color:var(--muted);
   display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 0}
 
-/* .row = horizontal Auto Layout */
+/* .row = button group: the pressed button widens and squares off, and its neighbours give way */
 .row{display:flex;gap:var(--gap);flex:none}
-.row>button{flex:1;height:54px;border-radius:27px;gap:8px}
-.pill{box-shadow:var(--glass);flex:2;display:flex;border-radius:27px;overflow:hidden;background:var(--surface)}
-.pill button{flex:1;height:54px;background:none;box-shadow:none}
-.pill button.down{background:var(--pressed)}
+.row>button{flex:1 1 0;height:56px;border-radius:28px;gap:8px}
+.row>button.down{flex-grow:1.15;border-radius:12px}
+.row>.main{background:var(--box);color:var(--on-box)}
+.row>.main.down{background:var(--accent);color:var(--on-accent)}
+/* Volume = connected group: only the inner corners react */
+.pill{flex:2 1 var(--gap);display:flex;gap:2px}
+.pill button{flex:1 1 0;height:56px;border-radius:28px 8px 8px 28px}
+.pill button+button{border-radius:8px 28px 28px 8px}
+.pill button.down{border-radius:28px 4px 4px 28px}
+.pill button+button.down{border-radius:4px 28px 28px 4px}
 
 /* Typing panel */
 #type{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--gap)}
 #field{position:relative;flex:none}
-#text{width:100%;height:92px;resize:none;border:2px solid var(--edge);border-radius:18px;background:var(--surface);
-  color:var(--text);caret-color:var(--accent);font:inherit;font-size:17px;padding:12px 14px;user-select:text;-webkit-user-select:text;outline:0}
+#text{width:100%;height:92px;resize:none;border:2px solid var(--edge);border-radius:20px;background:var(--surface);
+  color:var(--text);caret-color:var(--accent);font:inherit;font-size:17px;padding:12px 16px;user-select:text;-webkit-user-select:text;outline:0}
 #text:focus{border-color:var(--accent)}
 #hint{position:absolute;left:18px;top:14px;color:var(--muted);font-size:16px;pointer-events:none}
 #keys{display:flex;gap:8px;overflow-x:auto;flex:none;margin:0 -18px;padding:0 18px;scrollbar-width:none}
-#keys button{min-width:52px;flex:none;height:48px;padding:0 16px;border-radius:22px;touch-action:pan-x}
+#keys button{min-width:52px;flex:none;height:48px;padding:0 18px;border-radius:24px;touch-action:pan-x}
+#keys button:active{border-radius:12px}
 
-/* Panels = Overlays */
-.sheet{position:fixed;inset:0;background:rgba(10,19,34,.80);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);padding:20px 22px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;z-index:2}
-.sheet h1{font-size:22px;font-weight:600;margin:6px 0 0}
-#settings h1,#power h1,#calib h1,#donate h1{margin-top:auto}
-#amounts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.sheet p{margin:0;color:var(--muted)}
-.sheet button{height:54px;border-radius:27px;flex:none;touch-action:manipulation}
-.sheet input[type=text]{height:54px;border-radius:18px;border:2px solid var(--edge);background:var(--surface);color:var(--text);
+/* Panels = Overlays: bottom sheets over a dimmed remote. Pairing fills the whole screen. */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1;animation:dim .2s}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:94%;background:var(--low);border-radius:28px 28px 0 0;box-shadow:0 80px 0 var(--low);
+  padding:12px 16px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;z-index:2;animation:rise var(--settle)}
+.sheet::before{content:"";width:32px;height:4px;border-radius:2px;background:var(--edge);margin:0 auto 2px;flex:none}
+#pair{top:0;max-height:none;border-radius:0;box-shadow:none;background:var(--bg);padding:28px 20px 20px}
+#pair::before{display:none}
+#pair h1{font-size:30px;line-height:1.2}
+@keyframes rise{from{transform:translateY(72px);opacity:0}}
+@keyframes dim{from{opacity:0}}
+.sheet h1{font-size:24px;line-height:1.3;font-weight:600;margin:0 4px}
+.sheet p{margin:0 4px;color:var(--muted)}
+.sheet button{height:56px;border-radius:28px;flex:none;touch-action:manipulation}
+.sheet button:active{border-radius:12px;background:var(--pressed)}
+.sheet input[type=text]{height:56px;border-radius:16px;border:2px solid var(--edge);background:var(--surface);color:var(--text);
   font:inherit;font-size:20px;padding:0 16px;width:100%;user-select:text;-webkit-user-select:text;outline:0}
 .sheet input:focus{border-color:var(--accent)}
 .sheet label{display:flex;flex-direction:column;gap:8px}
+/* .list = Material's segmented list: one card split by hairline gaps */
+.list{display:flex;flex-direction:column;gap:2px;flex:none}
+.list>*,.list>button{background:var(--raised);height:auto;min-height:60px;padding:10px 18px;border-radius:4px;justify-content:flex-start;gap:12px}
+.list>:first-child{border-radius:16px 16px 4px 4px;gap:0}
+.list>:last-child{border-radius:4px 4px 16px 16px}
+.list>button:active{border-radius:16px}
+.list>.line{text-wrap:balance;flex-direction:row;align-items:center;justify-content:space-between}
 #code{letter-spacing:3px;text-transform:uppercase}
-#scroll button{background:none;box-shadow:none;width:48px;height:48px;border-radius:24px}
+#scroll button{background:none;width:48px;height:48px;border-radius:24px}
 /* Hidden layer: only screen readers get this text */
 .hush{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 /* Focus variant: a clear ring for keyboards, switches and TalkBack */
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 h1:focus{outline:0}
-#pad :focus-visible,#modes :focus-visible,.pill :focus-visible{outline-offset:-4px}
+#pad :focus-visible,.pill :focus-visible,.list :focus-visible{outline-offset:-4px}
+#modes :focus-visible{outline-offset:-3px}
+#pad .ok:focus-visible{outline:0;background:#fff}   /* a ring would be cut off by the cookie shape */
 .err{color:var(--bad)!important}
-input[type=range]{width:100%;accent-color:var(--accent);height:48px}
-#tvs{display:flex;flex-direction:column;gap:10px}
-#tvs .on,#amounts .on{background:var(--raised)!important;color:var(--text)!important;box-shadow:inset 0 0 0 2px var(--accent)}
-.sheet .quiet{background:none;box-shadow:none;color:var(--accent);height:48px}
+/* Slider: thick track, slim handle, a gap on each side of it. --v = its position, 0 to 1 */
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;width:100%;height:48px;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:8px;
+  background:linear-gradient(90deg,var(--accent) calc(var(--p) - 6px),transparent 0 calc(var(--p) + 6px),var(--soft) 0);--p:calc(2px + var(--v,.5)*(100% - 4px))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:44px;margin-top:-14px;border-radius:2px;background:var(--accent)}
+input[type=range]:active::-webkit-slider-thumb{width:2px}
+/* Switch */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:52px;height:32px;margin:0;border-radius:16px;border:2px solid var(--edge);
+  background:var(--pressed);display:flex;align-items:center;transition:background-color var(--fade),border-color var(--fade)}
+input[type=checkbox]::before{content:"";width:16px;height:16px;margin-left:6px;border-radius:50%;background:var(--edge);transition:transform var(--spring),background-color var(--fade)}
+input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::before{background:var(--on-accent);transform:translateX(20px) scale(1.5)}
+input[type=checkbox]:checked:active::before{transform:translateX(20px) scale(1.75)}
+#tvs{display:flex;flex-direction:column;gap:8px}
+#tvs .on{background:var(--box)!important;color:var(--on-box)!important;border-radius:16px}
+.sheet .quiet{background:none;color:var(--accent);height:48px}
 .quiet+.quiet{margin-top:-10px}
 ::placeholder{color:var(--muted);opacity:1}
 #toast{pointer-events:none;position:fixed;left:50%;top:132px;transform:translateX(-50%);background:var(--text);color:var(--bg);
-  padding:10px 18px;border-radius:20px;z-index:3;width:max-content;max-width:86vw;text-align:center}
+  padding:12px 18px;border-radius:16px;z-index:3;width:max-content;max-width:86vw;text-align:center}
 #toast:empty{visibility:hidden}
 @media (max-height:600px){:root{--gap:8px}.row>button,.pill button{height:48px}}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -113,9 +161,9 @@ input[type=range]{width:100%;accent-color:var(--accent);height:48px}
 <header>
   <h1 class="hush">TV Remote</h1><span class="hush" id="say" role="status"></span>
   <button id="who"><b id="name">TV Remote</b> <span id="state">Starting…</span></button>
-  <button class="round" id="kb" aria-label="Type on the TV"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10"/></svg></button>
-  <button class="round" id="pwr" aria-label="TV power"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 7a8 8 0 1 0 11.4 0"/></svg></button>
-  <button class="round" id="set" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+  <button class="round" id="kb" aria-label="Type on the TV"><svg viewBox="0 -960 960 960"><path d="M160-200q-33 0-56.5-23.5T80-280v-400q0-33 23.5-56.5T160-760h640q33 0 56.5 23.5T880-680v400q0 33-23.5 56.5T800-200H160Zm0-80h640v-400H160v400Zm200-40h240q17 0 28.5-11.5T640-360q0-17-11.5-28.5T600-400H360q-17 0-28.5 11.5T320-360q0 17 11.5 28.5T360-320Zm-200 40v-400 400Zm80-280q17 0 28.5-11.5T280-600q0-17-11.5-28.5T240-640q-17 0-28.5 11.5T200-600q0 17 11.5 28.5T240-560Zm120 0q17 0 28.5-11.5T400-600q0-17-11.5-28.5T360-640q-17 0-28.5 11.5T320-600q0 17 11.5 28.5T360-560Zm120 0q17 0 28.5-11.5T520-600q0-17-11.5-28.5T480-640q-17 0-28.5 11.5T440-600q0 17 11.5 28.5T480-560Zm120 0q17 0 28.5-11.5T640-600q0-17-11.5-28.5T600-640q-17 0-28.5 11.5T560-600q0 17 11.5 28.5T600-560Zm120 0q17 0 28.5-11.5T760-600q0-17-11.5-28.5T720-640q-17 0-28.5 11.5T680-600q0 17 11.5 28.5T720-560ZM240-440q17 0 28.5-11.5T280-480q0-17-11.5-28.5T240-520q-17 0-28.5 11.5T200-480q0 17 11.5 28.5T240-440Zm120 0q17 0 28.5-11.5T400-480q0-17-11.5-28.5T360-520q-17 0-28.5 11.5T320-480q0 17 11.5 28.5T360-440Zm120 0q17 0 28.5-11.5T520-480q0-17-11.5-28.5T480-520q-17 0-28.5 11.5T440-480q0 17 11.5 28.5T480-440Zm120 0q17 0 28.5-11.5T640-480q0-17-11.5-28.5T600-520q-17 0-28.5 11.5T560-480q0 17 11.5 28.5T600-440Zm120 0q17 0 28.5-11.5T760-480q0-17-11.5-28.5T720-520q-17 0-28.5 11.5T680-480q0 17 11.5 28.5T720-440Z"/></svg></button>
+  <button class="round" id="pwr" aria-label="TV power"><svg viewBox="0 -960 960 960"><path d="M440-480v-320q0-17 11.5-28.5T480-840q17 0 28.5 11.5T520-800v320q0 17-11.5 28.5T480-440q-17 0-28.5-11.5T440-480Zm40 360q-74 0-139.5-28.5T226-226q-49-49-77.5-114.5T120-480q0-69 25.5-132.5T217-726q11-12 28-12t29 12q11 11 10 27.5T272-669q-34 38-53 86.5T200-480q0 116 82 198t198 82q117 0 198.5-82T760-480q0-54-19-103.5T687-671q-11-12-11.5-28t10.5-27q12-12 29-12t28 12q47 50 72 113.5T840-480q0 74-28.5 139.5t-77 114.5q-48.5 49-114 77.5T480-120Z"/></svg></button>
+  <button class="round" id="set" aria-label="Settings"><svg viewBox="0 -960 960 960"><path d="M480-120q-17 0-28.5-11.5T440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120Zm-320-80q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm160-160q-17 0-28.5-11.5T280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360Zm160-80q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm160-160q-17 0-28.5-11.5T600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600Zm-480-80q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z"/></svg></button>
 </header>
 
 <div id="remote" style="display:contents">
@@ -123,34 +171,34 @@ input[type=range]{width:100%;accent-color:var(--accent);height:48px}
   <div id="stage">
     <div id="main">
       <div id="pad">
-        <button class="u" data-key="0" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-        <button class="l" data-key="2" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="u" data-key="0" aria-label="Up"><svg viewBox="0 -960 960 960"><path d="M480-528 324-372q-11 11-28 11t-28-11q-11-11-11-28t11-28l184-184q12-12 28-12t28 12l184 184q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-528Z"/></svg></button>
+        <button class="l" data-key="2" aria-label="Left"><svg viewBox="0 -960 960 960"><path d="m432-480 156 156q11 11 11 28t-11 28q-11 11-28 11t-28-11L348-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l184-184q11-11 28-11t28 11q11 11 11 28t-11 28L432-480Z"/></svg></button>
         <button class="ok" id="ok">OK</button>
-        <button class="r" data-key="3" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-        <button class="d" data-key="1" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="r" data-key="3" aria-label="Right"><svg viewBox="0 -960 960 960"><path d="M504-480 348-636q-11-11-11-28t11-28q11-11 28-11t28 11l184 184q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L404-268q-11 11-28 11t-28-11q-11-11-11-28t11-28l156-156Z"/></svg></button>
+        <button class="d" data-key="1" aria-label="Down"><svg viewBox="0 -960 960 960"><path d="M480-361q-8 0-15-2.5t-13-8.5L268-556q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-372q-6 6-13 8.5t-15 2.5Z"/></svg></button>
       </div>
       <div class="touch" id="touch" role="group" aria-label="Swipe pad" hidden>Swipe to move around.<br>Tap for OK, hold for more options.</div>
     </div>
-    <div id="scroll" role="group" aria-label="Scroll"><button aria-label="Scroll up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 7v4"/></svg><button aria-label="Scroll down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div id="scroll" role="group" aria-label="Scroll"><button aria-label="Scroll up"><svg viewBox="0 -960 960 960"><path d="M480-528 324-372q-11 11-28 11t-28-11q-11-11-11-28t11-28l184-184q12-12 28-12t28 12l184 184q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-528Z"/></svg></button><svg aria-hidden="true" viewBox="0 -960 960 960"><path d="M480-80q-116 0-198-82t-82-198v-240q0-116 82-198t198-82q116 0 198 82t82 198v240q0 116-82 198T480-80Zm40-520h160q0-72-45.5-127T520-796v196Zm-240 0h160v-196q-69 14-114.5 69T280-600Zm200 440q83 0 141.5-58.5T680-360v-160H280v160q0 83 58.5 141.5T480-160Zm0-360Zm40-80Zm-80 0Zm40 80Z"/></svg><button aria-label="Scroll down"><svg viewBox="0 -960 960 960"><path d="M480-361q-8 0-15-2.5t-13-8.5L268-556q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-372q-6 6-13 8.5t-15 2.5Z"/></svg></button></div>
   </div>
   <div class="row">
-    <button data-key="5" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
-    <button data-key="6" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
-    <button data-key="8" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <button data-key="7" aria-label="Open apps"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v10"/></svg></button>
+    <button data-key="5" aria-label="Back"><svg viewBox="0 -960 960 960"><path d="m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z"/></svg></button>
+    <button data-key="6" aria-label="Home"><svg viewBox="0 -960 960 960"><path d="M240-200h120v-200q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400v200h120v-360L480-740 240-560v360Zm-80 0v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H560q-17 0-28.5-11.5T520-160v-200h-80v200q0 17-11.5 28.5T400-120H240q-33 0-56.5-23.5T160-200Zm320-270Z"/></svg></button>
+    <button data-key="8" aria-label="Menu"><svg viewBox="0 -960 960 960"><path d="M160-240q-17 0-28.5-11.5T120-280q0-17 11.5-28.5T160-320h640q17 0 28.5 11.5T840-280q0 17-11.5 28.5T800-240H160Zm0-200q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h640q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H160Zm0-200q-17 0-28.5-11.5T120-680q0-17 11.5-28.5T160-720h640q17 0 28.5 11.5T840-680q0 17-11.5 28.5T800-640H160Z"/></svg></button>
+    <button data-key="7" aria-label="Open apps"><svg viewBox="0 -960 960 960"><path d="M320-240q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320Zm0-80h480v-480H320v480ZM160-80q-33 0-56.5-23.5T80-160v-520q0-17 11.5-28.5T120-720q17 0 28.5 11.5T160-680v520h520q17 0 28.5 11.5T720-120q0 17-11.5 28.5T680-80H160Zm160-720v480-480Z"/></svg></button>
   </div>
   <div class="row">
-    <button data-key="13" aria-label="Rewind"><svg viewBox="0 0 24 24"><path d="M11 6l-8 6 8 6zM20 6l-8 6 8 6z"/></svg></button>
-    <button data-key="12" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M4 5l9 7-9 7zM17 5v14M21 5v14"/></svg></button>
-    <button data-key="14" aria-label="Fast forward"><svg viewBox="0 0 24 24"><path d="M13 6l8 6-8 6zM4 6l8 6-8 6z"/></svg></button>
+    <button data-key="13" aria-label="Rewind"><svg viewBox="0 -960 960 960"><path d="M798-281 550-447q-9-6-13.5-14.5T532-480q0-10 4.5-18.5T550-513l248-166q5-4 11-5t11-1q16 0 28 11t12 29v330q0 18-12 29t-28 11q-5 0-11-1t-11-5Zm-400 0L150-447q-9-6-13.5-14.5T132-480q0-10 4.5-18.5T150-513l248-166q5-4 11-5t11-1q16 0 28 11t12 29v330q0 18-12 29t-28 11q-5 0-11-1t-11-5Zm-18-199Zm400 0Zm-400 90v-180l-136 90 136 90Zm400 0v-180l-136 90 136 90Z"/></svg></button>
+    <button class="main" data-key="12" aria-label="Play or pause"><svg viewBox="0 -960 960 960"><path d="M200-312v-336l240 168-240 168Zm320-8v-320h80v320h-80Zm160 0v-320h80v320h-80Z"/></svg></button>
+    <button data-key="14" aria-label="Fast forward"><svg viewBox="0 -960 960 960"><path d="M100-315v-330q0-18 12-29t28-11q5 0 11 1t11 5l248 166q9 6 13.5 14.5T428-480q0 10-4.5 18.5T410-447L162-281q-5 4-11 5t-11 1q-16 0-28-11t-12-29Zm400 0v-330q0-18 12-29t28-11q5 0 11 1t11 5l248 166q9 6 13.5 14.5T828-480q0 10-4.5 18.5T810-447L562-281q-5 4-11 5t-11 1q-16 0-28-11t-12-29ZM180-480Zm400 0Zm-400 90 136-90-136-90v180Zm400 0 136-90-136-90v180Z"/></svg></button>
   </div>
   <div class="row">
-    <button data-key="9" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4zM17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+    <button data-key="9" aria-label="Mute"><svg viewBox="0 -960 960 960"><path d="M671-177q-11 7-22 13t-23 11q-15 7-30.5 0T574-176q-6-15 1.5-29.5T598-227q7-3 13-6.5t12-7.5L480-368v111q0 27-24.5 37.5T412-228L280-360H160q-17 0-28.5-11.5T120-400v-160q0-17 11.5-28.5T160-600h88L84-764q-11-11-11-28t11-28q11-11 28-11t28 11l680 680q11 11 11 28t-11 28q-11 11-28 11t-28-11l-93-93Zm89-304q0-83-44-151.5T598-735q-15-7-22-21.5t-2-29.5q6-16 21.5-23t31.5 0q97 43 155 131t58 197q0 33-6 65.5T817-353q-8 22-24.5 27.5t-30.5.5q-14-5-22.5-18t-.5-30q11-26 16-52.5t5-55.5ZM591-623q33 21 51 63t18 80v10q0 5-1 10-2 13-14 17t-22-6l-51-51q-6-6-9-13.5t-3-15.5v-77q0-12 10.5-17.5t20.5.5Zm-201-59q-6-6-6-14t6-14l22-22q19-19 43.5-8.5T480-703v63q0 14-12 19t-22-5l-56-56Zm10 328v-94l-72-72H200v80h114l86 86Zm-36-130Z"/></svg></button>
     <div class="pill">
-      <button data-key="10" aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M5 9.5v5h4l5 4v-13l-5 4zM18 9.5a4 4 0 0 1 0 5"/></svg></button>
-      <button data-key="11" aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M3 9.5v5h4l5 4v-13l-5 4zM16 9.5a4 4 0 0 1 0 5M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+      <button data-key="10" aria-label="Volume down"><svg viewBox="0 -960 960 960"><path d="M360-360H240q-17 0-28.5-11.5T200-400v-160q0-17 11.5-28.5T240-600h120l132-132q19-19 43.5-8.5T560-703v446q0 27-24.5 37.5T492-228L360-360Zm380-120q0 42-19 79.5T671-339q-10 6-20.5.5T640-356v-250q0-12 10.5-17.5t20.5.5q31 25 50 63t19 80ZM480-606l-86 86H280v80h114l86 86v-252ZM380-480Z"/></svg></button>
+      <button data-key="11" aria-label="Volume up"><svg viewBox="0 -960 960 960"><path d="M760-481q0-83-44-151.5T598-735q-15-7-22-21.5t-2-29.5q6-16 21.5-23t31.5 0q97 43 155 131.5T840-481q0 108-58 196.5T627-153q-16 7-31.5 0T574-176q-5-15 2-29.5t22-21.5q74-34 118-102.5T760-481ZM280-360H160q-17 0-28.5-11.5T120-400v-160q0-17 11.5-28.5T160-600h120l132-132q19-19 43.5-8.5T480-703v446q0 27-24.5 37.5T412-228L280-360Zm380-120q0 42-19 79.5T591-339q-10 6-20.5.5T560-356v-250q0-12 10.5-17.5t20.5.5q31 25 50 63t19 80ZM400-606l-86 86H200v80h114l86 86v-252ZM300-480Z"/></svg></button>
     </div>
-    <button data-key="15" aria-label="Change input"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 12h10M10 8.5l3.5 3.5-3.5 3.5"/></svg></button>
+    <button data-key="15" aria-label="Change input"><svg viewBox="0 -960 960 960"><path d="M160-160q-33 0-56.5-23.5T80-240v-80q0-17 11.5-28.5T120-360q17 0 28.5 11.5T160-320v80h640v-480H160v80q0 17-11.5 28.5T120-600q-17 0-28.5-11.5T80-640v-80q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm327-280H120q-17 0-28.5-11.5T80-480q0-17 11.5-28.5T120-520h367l-55-54q-12-11-11.5-27.5T432-630q12-12 28.5-12.5T489-631l123 123q12 12 12 28t-12 28L489-329q-12 12-28.5 12T432-329q-11-12-11.5-28.5T432-386l55-54Z"/></svg></button>
   </div>
 </div>
 
@@ -158,13 +206,14 @@ input[type=range]{width:100%;accent-color:var(--accent);height:48px}
   <div id="field"><textarea id="text" aria-label="Type on the TV" autocomplete="off" autocapitalize="sentences"></textarea><div id="hint">Type here. It appears on the TV.</div></div>
   <div id="keys">
     <button data-k="17">Enter</button><button data-k="5">Back</button>
-    <button data-k="2" aria-label="Left">←</button><button data-k="3" aria-label="Right">→</button><button data-k="0" aria-label="Up">↑</button><button data-k="1" aria-label="Down">↓</button>
+    <button data-k="2" aria-label="Left"><svg viewBox="0 -960 960 960"><path d="m432-480 156 156q11 11 11 28t-11 28q-11 11-28 11t-28-11L348-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l184-184q11-11 28-11t28 11q11 11 11 28t-11 28L432-480Z"/></svg></button><button data-k="3" aria-label="Right"><svg viewBox="0 -960 960 960"><path d="M504-480 348-636q-11-11-11-28t11-28q11-11 28-11t28 11l184 184q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L404-268q-11 11-28 11t-28-11q-11-11-11-28t11-28l156-156Z"/></svg></button><button data-k="0" aria-label="Up"><svg viewBox="0 -960 960 960"><path d="M480-528 324-372q-11 11-28 11t-28-11q-11-11-11-28t11-28l184-184q12-12 28-12t28 12l184 184q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-528Z"/></svg></button><button data-k="1" aria-label="Down"><svg viewBox="0 -960 960 960"><path d="M480-361q-8 0-15-2.5t-13-8.5L268-556q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-372q-6 6-13 8.5t-15 2.5Z"/></svg></button>
   </div>
   <div class="touch" id="touch2" role="group" aria-label="Swipe pad">Swipe to move, tap for OK</div>
 </div>
 
 </main>
 
+<div id="scrim" hidden></div>
 <div class="sheet" id="pair" role="dialog" aria-modal="true" aria-labelledby="h-pair" hidden>
   <h1 id="h-pair" tabindex="-1">Connect to your TV</h1>
   <p>Open TV Remote on the TV. Your phone and the TV must be on the same Wi-Fi or router.</p>
@@ -181,11 +230,12 @@ input[type=range]{width:100%;accent-color:var(--accent);height:48px}
 </div>
 <div class="sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="h-set" hidden>
   <h1 id="h-set" tabindex="-1">Settings</h1>
+  <div class="list">
   <label>Pointer speed<input type="range" id="speed" min="1" max="10" step="0.5"></label>
   <button id="aim">Calibrate the pointer</button>
-  <label style="flex-direction:row;align-items:center;justify-content:space-between;min-height:48px">Open the keyboard when I click a text box<input type="checkbox" id="auto" style="width:26px;height:26px;accent-color:var(--accent);flex:none"></label>
-  <button id="support"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>&nbsp; Support this app</button>
+  <label class="line">Open the keyboard when I click a text box<input type="checkbox" role="switch" id="auto"></label>
   <button id="other">Connect to another TV</button>
+  </div>
   <button class="on" data-close>Done</button>
 </div>
 <div class="sheet" id="calib" role="dialog" aria-modal="true" aria-labelledby="h-cal" hidden>
@@ -198,16 +248,6 @@ input[type=range]{width:100%;accent-color:var(--accent);height:48px}
   <h1 id="h-pow" tabindex="-1">TV power</h1>
   <p>Some TVs turn their Wi-Fi off while asleep. If Wake doesn't work, use the TV's own remote.</p>
   <button id="sleep">Turn TV off</button><button id="wake">Wake TV</button><button data-close>Cancel</button>
-</div>
-<div class="sheet" id="donate" role="dialog" aria-modal="true" aria-labelledby="h-don" hidden>
-  <h1 id="h-don" tabindex="-1">Support this app</h1>
-  <p>TV Remote is free, with no ads. If it's useful to you, you can chip in towards its upkeep. It doesn't unlock anything extra.</p>
-  <div id="amounts" role="group" aria-label="Amount"><button data-amount="49">₹49</button><button data-amount="99">₹99</button><button data-amount="249">₹249</button><button data-amount="">Other</button></div>
-  <label id="otherBox" hidden>Amount in rupees<input type="text" id="amount" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="150" aria-describedby="donMsg"></label>
-  <p id="donMsg" role="alert"></p>
-  <button id="give" class="on"></button>
-  <button id="copyUpi" hidden></button>
-  <button data-close>Not now</button>
 </div>
 <div id="toast" role="status"></div>
 
@@ -222,6 +262,39 @@ let mode = 'dpad', online = false, target = null;
 
 let toastT;
 function toast(t){ $('#toast').textContent = t; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', Math.max(3000, t.length * 90)); }
+
+// ---------- Shapes ----------
+// The OK button's two outlines, built the way Android builds its Material shapes: corners, then a round on each.
+// Both end up with the same number of points, so one can morph into the other.
+function outline(name, corners, round, size){
+  const curve = [], n = corners.length;
+  // How much of an edge a corner's round may use. Where two rounds don't fit, they share the edge in proportion.
+  const want = i => { const [a, c, b] = [i + n - 1, i, i + 1].map(k => corners[k % n]), x = Math.atan2(a[1] - c[1], a[0] - c[0]) - Math.atan2(b[1] - c[1], b[0] - c[0]); return round / Math.tan(Math.acos(Math.cos(x)) / 2); };
+  const share = (i, j, length) => want(i) * Math.min(1, length / (want(i) + want(j)));
+  corners.forEach((c, i) => {
+    const side = p => { const x = p[0] - c[0], y = p[1] - c[1], l = Math.hypot(x, y); return [x / l, y / l, l]; };
+    const u = side(corners[(i + n - 1) % n]), v = side(corners[(i + 1) % n]), h = Math.acos(u[0] * v[0] + u[1] * v[1]) / 2;
+    const cut = Math.min(share(i, i + n - 1, u[2]), share(i, i + 1, v[2])), r = cut * Math.tan(h), m = Math.hypot(u[0] + v[0], u[1] + v[1]), k = r / Math.sin(h) / m;
+    const x = c[0] + (u[0] + v[0]) * k, y = c[1] + (u[1] + v[1]) * k;
+    const add = (px, py) => curve.push([(Math.atan2(py, px) + 2 * Math.PI) % (2 * Math.PI), Math.hypot(px, py), px]);
+    for (let j = 0; j < 24; j++) for (const e of [u, v]) { const d = cut + (e[2] / 2 - cut) * j / 24; if (d > cut) add(c[0] + e[0] * d, c[1] + e[1] * d); }   // the straight parts
+    const from = Math.atan2(c[1] + u[1] * cut - y, c[0] + u[0] * cut - x), to = Math.atan2(c[1] + v[1] * cut - y, c[0] + v[0] * cut - x);
+    const turn = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+    for (let j = 0; j <= 24; j++) { const t = from + turn * j / 24; add(x + r * Math.cos(t), y + r * Math.sin(t)); }
+  });
+  curve.sort((p, q) => p[0] - q[0]);
+  const wide = Math.max(...curve.map(p => p[2])), first = curve[0], last = curve[curve.length - 1], all = [[last[0] - 2 * Math.PI, last[1]], ...curve, [first[0] + 2 * Math.PI, first[1]]];
+  const points = [];
+  for (let i = 0, j = 0; i < 240; i++) {
+    const t = i * Math.PI / 120; while (all[j + 1][0] < t) j++;
+    const p = all[j], q = all[j + 1], r = (p[1] + (q[1] - p[1]) * (t - p[0]) / (q[0] - p[0] || 1)) / wide * size;
+    points.push((50 + r * Math.cos(t)).toFixed(3) + '% ' + (50 + r * Math.sin(t)).toFixed(3) + '%');
+  }
+  document.documentElement.style.setProperty(name, 'polygon(' + points.join() + ')');
+}
+const ring = Array.from({length: 24}, (_, i) => { const r = i % 2 ? .8 : 1, t = i * Math.PI / 12; return [r * Math.cos(t), r * Math.sin(t)]; });
+outline('--cookie', ring, .5, 50);                                        // Material "12-sided cookie"
+outline('--squircle', [[1, 1], [-1, 1], [-1, -1], [1, -1]], .6, 45);      // Material "Square"
 
 // ---------- Status from the TV ----------
 const STATES = { searching:['Looking for your TV…',''], connected:['Connected','good'], lost:['Reconnecting…',''],
@@ -402,6 +475,7 @@ function show(id, on){
   if ($(id).hidden === !on) return;
   letGo(); if (on) cameFrom = document.activeElement;
   $(id).hidden = !on;
+  $('#scrim').hidden = ![...$$('.sheet')].some(s => !s.hidden && s.id !== 'pair');
   $('main').inert = [...$$('.sheet')].some(s => !s.hidden);      // nothing behind an open Overlay can be reached
   if (on) $(id + ' h1').focus(); else if (cameFrom && cameFrom.isConnected) cameFrom.focus();
   applyMode();
@@ -410,46 +484,17 @@ $$('[data-close]').forEach(b => b.onclick = () => show('#' + b.closest('.sheet')
 $('#pwr').onclick = () => show('#power', true);
 ['#sleep', '#wake'].forEach((s, i) => $(s).onclick = () => { if (!online) return toast('Not connected to the TV'); N.power(i); show('#power', false); });
 $('#set').onclick = () => { $('#aim').hidden = mode !== 'point'; show('#settings', true); };
-$('#speed').value = store.get('speed', 5); N.speed(+$('#speed').value);
-$('#speed').oninput = e => { store.set('speed', e.target.value); N.speed(+e.target.value); };
+const paintSpeed = () => $('#speed').style.setProperty('--v', ($('#speed').value - 1) / 9);
+$('#speed').value = store.get('speed', 5); N.speed(+$('#speed').value); paintSpeed();
+$('#speed').oninput = e => { store.set('speed', e.target.value); N.speed(+e.target.value); paintSpeed(); };
 $('#auto').checked = store.get('auto', '1') === '1'; $('#auto').onchange = e => store.set('auto', e.target.checked ? '1' : '0');
-
-// ---------- Support ----------
-// Opens the phone's own UPI app with the amount filled in. All of it goes to the developer and it unlocks nothing,
-// which is why it doesn't have to use Google Play's billing. The app never sees whether the payment went through.
-// Fill in both lines to turn donations on. Check the UPI ID letter by letter: money sent to a wrong one can't be pulled back.
-const PAYEE = {
-  upi: '',        // for example name@bank
-  name: '',       // the name your bank shows for that UPI ID
-};
-const MOST = 100000;
-const canDonate = () => /^[\w.-]{2,}@[a-z][a-z0-9]+$/i.test(PAYEE.upi) && !!PAYEE.name.trim();
-let amount = 99;
-function pay(rupees){
-  const say = t => { $('#donMsg').textContent = t; };
-  if (!canDonate()) return say('Donations aren’t open yet, so nothing was charged. Thank you for the thought!');
-  if (rupees > MOST) return say('UPI allows up to ₹1,00,000 at a time.');
-  say(N.donate(PAYEE.upi, PAYEE.name, rupees) ? 'Finish in your UPI app. It will show whether the payment went through. Thank you!'
-    : 'No UPI app found on this phone. You can copy the UPI ID and pay from another one.');
-}
-$('#copyUpi').onclick = () => { N.copy(PAYEE.upi); $('#donMsg').textContent = 'UPI ID copied.'; };
-function paintAmount(){
-  $$('#amounts button').forEach(b => { const on = b.dataset.amount === (amount === null ? '' : String(amount)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  $('#otherBox').hidden = amount !== null; $('#donMsg').textContent = '';
-  $('#copyUpi').hidden = !canDonate(); $('#copyUpi').textContent = 'Copy UPI ID: ' + PAYEE.upi;
-  const n = amount ?? +$('#amount').value; $('#give').textContent = n ? 'Give ₹' + n : 'Give';
-}
-$$('#amounts button').forEach(b => b.onclick = () => { amount = b.dataset.amount ? +b.dataset.amount : null; paintAmount(); if (amount === null) $('#amount').focus(); });
-$('#amount').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); paintAmount(); };
-$('#give').onclick = () => { const n = amount ?? +$('#amount').value; if (!n) { $('#donMsg').textContent = 'Enter an amount first.'; return; } pay(n); };
-$('#support').onclick = () => { show('#settings', false); paintAmount(); show('#donate', true); };
 
 // ---------- Pairing ----------
 const msg = (t, bad) => { $('#pairMsg').textContent = t; $('#pairMsg').className = bad ? 'err' : ''; };
 const reveal = (id, on) => { $(id).hidden = !on; };
 let known = [];
 function openPair(keep){
-  if ($('#pair').hidden) { if (!$('#type').hidden) typing(false); show('#settings', false); show('#power', false); show('#donate', false); show('#calib', false); show('#pair', true); }
+  if ($('#pair').hidden) { if (!$('#type').hidden) typing(false); show('#settings', false); show('#power', false); show('#calib', false); show('#pair', true); }
   reveal('#pairClose', online || store.get('paired') === '1'); if (keep) { reveal('#codeBox', true); if (!target && $('#ipBox').hidden) scan(); return; }
   msg(''); scan();
 }
@@ -483,7 +528,7 @@ $('#who').onclick = () => { if (!online) base === STATES.unpaired || base === ST
 
 // ---------- Called by Android ----------
 function hostBack(){
-  for (const s of ['#settings', '#power', '#donate', '#calib']) if (!$(s).hidden) { show(s, false); return true; }
+  for (const s of ['#settings', '#power', '#calib']) if (!$(s).hidden) { show(s, false); return true; }
   if (!$('#pair').hidden && !$('#pairClose').hidden) { $('#pairClose').onclick(); return true; }
   if (!$('#type').hidden) { dismissed = true; typing(false); return true; }
   return false;

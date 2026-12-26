@@ -15,8 +15,8 @@ import java.util.Collections;
 
 /** The TV app's main screen: the pairing code on the left, set-up on the right. The Play version asks for consent first. */
 public class MainActivity extends Activity {
-    private static final int BG = 0xFF0A1322, SURFACE = 0xFF1C2A3F, TEXT = 0xFFF1F6FF, MUTED = 0xFFBCCBE2,
-            ACCENT = 0xFF62ADFF, ON_ACCENT = 0xFF03132B, GOOD = 0xFF79DBA0;
+    private static final int BG = 0xFF0D131C, SURFACE = 0xFF253040, TEXT = 0xFFE7EEF9, MUTED = 0xFFBAC7DB,
+            ACCENT = 0xFF7CBAFF, GOOD = 0xFF7FDCA6;
     private TextView state, code, address, note;
     private Button turnOn, full, fresh;
     private volatile String setup = "";      // how turning on is going: "", waiting, ready, denied, off
@@ -31,14 +31,15 @@ public class MainActivity extends Activity {
         d = getResources().getDisplayMetrics().density;
         LinearLayout left = column(), right = column(), all = new LinearLayout(this);
         all.setBackgroundColor(BG);
+        open(all);
         all.setGravity(Gravity.CENTER_VERTICAL);
-        all.setPadding(px(56), px(32), px(56), px(32));          // TVs can cut off the edges
+        all.setPadding(px(58), px(28), px(58), px(28));          // TVs can cut off the edges
 
         left.addView(label("TV Remote", 22, TEXT, true));
-        left.addView(state = label("", 18, MUTED, false));
+        left.addView(state = label("", 16, MUTED, false));
         left.addView(gap(24));
-        left.addView(label("Pairing code", 18, MUTED, false));
-        left.addView(code = label("", 54, ACCENT, true));
+        left.addView(label("Pairing code", 16, MUTED, false));
+        left.addView(code = label("", 57, ACCENT, true));
         left.addView(address = label("", 16, MUTED, false));
         left.addView(gap(20));
         left.addView(fresh = button("Make a new code", new View.OnClickListener() { @Override public void onClick(View v) {
@@ -90,17 +91,17 @@ public class MainActivity extends Activity {
         LinearLayout c = column();
         c.setBackgroundColor(BG);
         c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(px(56), px(32), px(56), px(32));
-        c.addView(label("Allow TV Remote to control this TV?", 26, TEXT, true));
+        c.setPadding(px(58), px(28), px(58), px(28));
+        c.addView(label("Allow TV Remote to control this TV?", 24, TEXT, true));
         c.addView(gap(14));
-        c.addView(label("TV Remote uses Android's accessibility access so your phone can work as a remote. With it, TV Remote can:", 18, MUTED, false));
+        c.addView(label("TV Remote uses Android's accessibility access so your phone can work as a remote. With it, TV Remote can:", 16, MUTED, false));
         c.addView(gap(10));
         c.addView(label("•  Press buttons, move around, scroll and go back or home when you do so on your phone\n"
                 + "•  Read what's on the screen, only to find the button you point at and to notice when a text box is open\n"
-                + "•  Type what you type on your phone, including passwords", 18, TEXT, false));
+                + "•  Type what you type on your phone, including passwords", 16, TEXT, false));
         c.addView(gap(10));
         c.addView(label("Nothing on your screen is saved or shared. Your phone's messages come over your home network, encrypted with the pairing code. "
-                + "You can turn this off at any time in the TV's accessibility settings.", 18, MUTED, false));
+                + "You can turn this off at any time in the TV's accessibility settings.", 16, MUTED, false));
         c.addView(gap(20));
         Button yes = button("I agree", new View.OnClickListener() { @Override public void onClick(View v) {
             prefs().edit().putBoolean("agreed", true).apply();
@@ -109,6 +110,7 @@ public class MainActivity extends Activity {
             if (s != null) s.begin(); else openAccessibility();
         }}), no = button("Not now", new View.OnClickListener() { @Override public void onClick(View v) { back(); } });
         LinearLayout row = new LinearLayout(this);
+        open(row);
         LinearLayout.LayoutParams one = new LinearLayout.LayoutParams(px(220), -2), two = new LinearLayout.LayoutParams(px(220), -2);
         two.leftMargin = px(16);
         row.addView(yes, one);
@@ -147,9 +149,9 @@ public class MainActivity extends Activity {
         state.setTextColor(p != null ? GOOD : MUTED);
         fresh.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
         if (on) setup = "";
-        put(turnOn, on ? "✓  Remote is on" : setup.equals("waiting") ? "Choose Allow on the message…" : setup.equals("ready") ? "Turning on…" : "Turn on the remote");
+        check(turnOn, on); put(turnOn, on ? "Remote is on" : setup.equals("waiting") ? "Choose Allow on the message…" : setup.equals("ready") ? "Turning on…" : "Turn on the remote");
         String a = on ? s.directState() : "";
-        put(full, ready ? "✓  Full control is on" : !on ? "Turn on limited control instead" : a.equals("waiting") ? "Choose Allow on the message…" : "Allow full control");
+        check(full, ready); put(full, ready ? "Full control is on" : !on ? "Turn on limited control instead" : a.equals("waiting") ? "Choose Allow on the message…" : "Allow full control");
         full.setVisibility(Direct.AVAILABLE && (on || hasAccessibilityPage()) ? View.VISIBLE : View.GONE);
         String port = "Couldn't reach the TV's debugging port. In Settings, open Device Preferences, then Developer options, and turn on USB or network debugging. Then try again.";
         String basic = Build.VERSION.SDK_INT >= 33 ? "" : " On this TV's version of Android, some apps may not respond to the arrow keys.";
@@ -161,6 +163,12 @@ public class MainActivity extends Activity {
                 : asked && a.equals("off") ? port
                 : asked && a.equals("denied") ? "It wasn't allowed. Press the button to be asked again."
                 : "The TV asks whether to allow debugging. Tick Always allow, then choose Allow. This lets the arrow keys work in every app.");
+    }
+    /** Shows or hides the tick in front of a button's label. It follows the label's colour. */
+    private void check(TextView v, boolean on) {
+        if (on == (v.getCompoundDrawablesRelative()[0] != null)) return;
+        v.setCompoundDrawablePadding(px(8)); v.setCompoundDrawableTintList(v.getTextColors());
+        v.setCompoundDrawablesRelativeWithIntrinsicBounds(on ? getResources().getIdentifier("check", "drawable", getPackageName()) : 0, 0, 0, 0);
     }
     private static void put(TextView v, String t) { if (!t.contentEquals(v.getText())) v.setText(t); }
 
@@ -174,7 +182,9 @@ public class MainActivity extends Activity {
     }
 
     private int px(int dp) { return Math.round(dp * d); }
-    private LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
+    private LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); open(l); return l; }
+    /** Lets a focused button grow past the edges of its column. */
+    private static void open(ViewGroup g) { g.setClipChildren(false); g.setClipToPadding(false); }
     private View gap(int dp) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(1, px(dp))); return v; }
     private TextView label(String t, int sp, int color, boolean bold) {
         TextView v = new TextView(this);
@@ -184,16 +194,28 @@ public class MainActivity extends Activity {
     }
     private Button button(String t, View.OnClickListener c) {
         Button b = new Button(this);
-        b.setText(t); b.setTextSize(18); b.setAllCaps(false); b.setStateListAnimator(null);
+        b.setText(t); b.setTextSize(16); b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); b.setAllCaps(false); b.setStateListAnimator(null);
         b.setGravity(Gravity.CENTER_VERTICAL); b.setPadding(px(24), 0, px(24), 0); b.setMinHeight(px(56));
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused}, pill(ACCENT));
-        s.addState(new int[0], pill(SURFACE));
+        // Android TV's own button states: focus turns it light with dark text and grows it, pressing returns it to size
+        s.addState(new int[]{android.R.attr.state_focused}, shape(TEXT, 28));
+        s.addState(new int[0], shape(SURFACE, 28));
         b.setBackground(s);
-        b.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{ON_ACCENT, TEXT}));
+        b.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{BG, TEXT}));
         b.setOnClickListener(c);
+        b.setOnFocusChangeListener(new View.OnFocusChangeListener() { @Override public void onFocusChange(View v, boolean on) {
+            grow(v, on);
+        }});
+        b.setOnKeyListener(new View.OnKeyListener() { @Override public boolean onKey(View v, int k, KeyEvent e) {
+            if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) grow(v, e.getAction() == KeyEvent.ACTION_UP);
+            return false;
+        }});
         b.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return b;
     }
-    private Drawable pill(int color) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(px(28)); return g; }
+    /** 1.05 is Android TV's size for wide items. It also keeps the edges inside the 48 dp safe margin. */
+    private static void grow(View v, boolean on) {
+        v.animate().scaleX(on ? 1.05f : 1).scaleY(on ? 1.05f : 1).setDuration(300).setInterpolator(new android.view.animation.PathInterpolator(0, 0, .2f, 1));
+    }
+    private Drawable shape(int color, int corner) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(px(corner)); return g; }
 }

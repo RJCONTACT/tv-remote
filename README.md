@@ -32,6 +32,7 @@ This writes the apps to `dist/`: `.apk` files to install directly and `.aab` fil
 
 ## Not done yet
 
-- **Support this app** opens a UPI app, but stays off until the UPI ID and name are filled in in `phone/assets/remote.html`. No real payment has been tried.
+- The design follows Google's Material 3 Expressive and Android TV guidelines. Icons are Material Symbols (Apache 2.0).
+- `release/tester.sh` packs both apps and a guide for outside testers.
 - The full version has only been used on one TV (Android 9). The Play version hasn't controlled a TV yet.
 - The rest is in `release/PLAY-STORE.md`.

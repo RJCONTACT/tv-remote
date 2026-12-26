@@ -15,6 +15,6 @@ const out=[];(async()=>{for(const [n,src] of [['TV','../phone/assets/remote.html
   ok('back closes it',w.hostBack()===true&&q('#calib').hidden);q('#set').click();q('#aim').click();
   w.LOG.length=0;q('#calib [data-close]').click();q('#set').click();ok('settings pauses, keeps tracking',JSON.stringify(w.LOG).endsWith('["pointing",true,false]]'));q('#aim').click();}
  const root=[...w.document.querySelectorAll('.sheet')].find(s=>!s.hidden)||w.document;
- for(const e of root.querySelectorAll('button')){const r=e.getBoundingClientRect();if(r.width&&(r.width<47.5||r.height<47.5||r.right>W+1||r.bottom>H+1||e.id!='who'&&e.scrollWidth>e.clientWidth+1))ok('fit '+(e.id||e.ariaLabel||e.textContent)+' '+Math.round(r.width)+'x'+Math.round(r.height),false)}
+ root.getAnimations?.({subtree:true}).forEach(a=>a.finish());(root.ownerDocument||root).getAnimations().forEach(a=>a.finish());for(const e of root.querySelectorAll('button')){const r=e.getBoundingClientRect();if(r.width&&(r.width<47.5||r.height<47.5||r.right>W+1||r.bottom>H+1||e.id!='who'&&e.scrollWidth>e.clientWidth+1))ok('fit '+(e.id||e.ariaLabel||e.textContent)+' '+Math.round(r.width)+'x'+Math.round(r.height),false)}
 }window.DONE=true})();
 </script>

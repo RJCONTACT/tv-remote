@@ -46,7 +46,7 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
                 return c;
             }
         };
-        web.setBackgroundColor(0xFF0A1322);
+        web.setBackgroundColor(0xFF0D131C);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         largeText();
@@ -58,7 +58,7 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         });
         web.addJavascriptInterface(new Bridge(), "Native");
         final android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
-        frame.setBackgroundColor(0xFF0A1322);
+        frame.setBackgroundColor(0xFF0D131C);
         frame.addView(web);
         setContentView(frame);
         // Android 15 and later draw apps behind the status bar, navigation bar and keyboard: leave room for them
@@ -239,16 +239,6 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
                 if (show) { web.requestFocus(); m.showSoftInput(web, 0); }
                 else m.hideSoftInputFromWindow(web.getWindowToken(), 0);
             }});
-        }
-        /** Opens the donor's own UPI app with everything filled in; they check it and pay there. @return false when there is none */
-        @JavascriptInterface public boolean donate(String upi, String name, int rupees) {
-            Uri pay = new Uri.Builder().scheme("upi").authority("pay").appendQueryParameter("pa", upi).appendQueryParameter("pn", name)
-                    .appendQueryParameter("am", rupees + ".00").appendQueryParameter("cu", "INR").appendQueryParameter("tn", "TV Remote").build();
-            try { startActivity(new Intent(Intent.ACTION_VIEW, pay)); return true; }
-            catch (ActivityNotFoundException e) { return false; }
-        }
-        @JavascriptInterface public void copy(String t) {
-            ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("UPI ID", t));
         }
         @JavascriptInterface public void buzz() {
             runOnUiThread(new Runnable() { @Override public void run() {

@@ -7,14 +7,11 @@ Rules read from Google's own help pages on 26 December 2026.
 1. Open a Play Console developer account (one-time fee) and pass Google's identity check.
 2. Accept Google's developer terms.
 3. Find at least 12 people for a closed test. New personal accounts must keep 12 testers for 14 days in a row before release.
-4. Add the UPI ID and name in `phone/assets/remote.html`, under **Support**. Check it by sending ₹1 from someone else's phone.
-5. Publish the privacy policy at a public link, with a contact email in it.
-
-No Google payments profile, bank details or tax details are needed for UPI donations. They would be if donations moved to Google Play's billing.
+4. Publish the privacy policy at a public link, with a contact email in it.
 
 ## Files to upload
 
-- Phone app: `dist/TV-Remote-Phone.aab` (version 1.2, targets Android 16)
+- Phone app: `dist/TV-Remote-Phone.aab` (version 1.3, targets Android 16)
 - TV app: `dist/TV-Remote-TV-Play.aab` (version 1.0, targets Android 14)
 
 They are separate apps in Play Console. `build.sh` makes both, and `test/packages.sh` checks them.
@@ -39,7 +36,3 @@ What the Play version can do:
 - **TVs with no accessibility page:** it can't be turned on. Rishik's TV (Android 9) appears to be one: the usual shortcut leads nowhere.
 
 It needs trying on a TV with Android 13 or later before it's submitted.
-
-## Donations
-
-Google says a tip is a peer-to-peer payment, and doesn't need its billing, when all of it goes to the creator and it unlocks nothing. This app fits that wording, but the reviewer decides. If they object, switch to Google Play's billing or remove the button.
