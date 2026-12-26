@@ -4,6 +4,31 @@ Use an Android phone as a pointer, D-pad, swipe and keyboard remote for an Andro
 
 A personal side project by Rishik Jha, designed and built with AI (Claude). The TV version of [PC Remote](https://github.com/RJCONTACT/pc-remote).
 
+## Download
+
+Latest version: **1.3** (early version)
+
+- **Phone:** [TV-Remote-Phone.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.3/TV-Remote-Phone.apk)
+- **TV with Android 13 or newer:** [TV-Remote-TV-Android-13-or-newer.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.3/TV-Remote-TV-Android-13-or-newer.apk)
+- **TV with Android 12 or older:** [TV-Remote-TV-Android-12-or-older.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.3/TV-Remote-TV-Android-12-or-older.apk)
+
+You need the phone app and one TV app. [All versions and release notes](https://github.com/RJCONTACT/tv-remote/releases/)
+
+## Set up
+
+1. Install the phone app on an Android phone, and the TV app for your TV's Android version. The phone and TV must be on the same Wi-Fi.
+2. Open TV Remote on the TV and choose **Turn on the remote**.
+   - **Android 13 or newer:** turn on TV Remote in the TV's accessibility settings when they open.
+   - **Android 12 or older:** first turn on USB or network debugging in the TV's developer options, then choose **Allow** when the TV asks.
+3. Open TV Remote on the phone, choose the TV and type the code it shows.
+
+## What it does
+
+- **Point:** aim the phone at the TV and a pointer follows
+- **D-pad and Swipe:** move around, tap for OK, hold for more options
+- **Keyboard:** type on the phone, and the text appears on the TV
+- **Media and power:** play, volume, input, home, sleep
+
 ## What's here
 
 - `phone/`: the phone app (Android 8 or later). The screen is one HTML file, `phone/assets/remote.html`.
@@ -35,4 +60,5 @@ This writes the apps to `dist/`: `.apk` files to install directly and `.aab` fil
 - The design follows Google's Material 3 Expressive and Android TV guidelines. Icons are Material Symbols (Apache 2.0).
 - `release/tester.sh` packs both apps and a guide for outside testers.
 - The full version has only been used on one TV (Android 9). The Play version hasn't controlled a TV yet.
+- Some TVs turn off their Wi-Fi when asleep, so Wake may not work.
 - The rest is in `release/PLAY-STORE.md`.
