@@ -243,6 +243,10 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
                 else m.hideSoftInputFromWindow(web.getWindowToken(), 0);
             }});
         }
+        /** Lighter than buzz: one notch of the scroll strip */
+        @JavascriptInterface public void tick() {
+            runOnUiThread(new Runnable() { @Override public void run() { web.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }});
+        }
         @JavascriptInterface public void buzz() {
             runOnUiThread(new Runnable() { @Override public void run() {
                 web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);

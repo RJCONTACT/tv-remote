@@ -6,11 +6,11 @@ A personal side project by Rishik Jha, designed and built with AI (Claude). The 
 
 ## Download
 
-Latest version: **1.4.1** (early version)
+Latest version: **1.4.2** (early version)
 
-- **Phone:** [TV-Remote-Phone.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.4.1/TV-Remote-Phone.apk)
-- **TV with Android 13 or newer:** [TV-Remote-TV-Android-13-or-newer.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.4.1/TV-Remote-TV-Android-13-or-newer.apk)
-- **TV with Android 12 or older:** [TV-Remote-TV-Android-12-or-older.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.4.1/TV-Remote-TV-Android-12-or-older.apk)
+- **Phone:** [TV-Remote-Phone.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.4.2/TV-Remote-Phone.apk)
+- **TV with Android 13 or newer:** [TV-Remote-TV-Android-13-or-newer.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.4.2/TV-Remote-TV-Android-13-or-newer.apk)
+- **TV with Android 12 or older:** [TV-Remote-TV-Android-12-or-older.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.4.2/TV-Remote-TV-Android-12-or-older.apk)
 
 You need the phone app and one TV app. [All versions and release notes](https://github.com/RJCONTACT/tv-remote/releases/)
 

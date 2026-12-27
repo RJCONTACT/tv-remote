@@ -353,8 +353,11 @@ function onInfo(p){                                // name, limited, screen size
 
 // ---------- Pressing ----------
 // One behaviour shared by every button Instance: finger down = Pressed variant, finger up = Default.
-const holding = new Set();
+const holding = new Set(), felt = new WeakSet();   // felt = vibrates by itself, the moment a finger lands
+// Every other button vibrates when it is tapped
+document.addEventListener('click', e => { const b = e.target.closest('button,input[type=checkbox]'); if (b && !felt.has(b) && !b.closest('#scroll,[id^="c-"]')) N.buzz(); }, true);
 function press(el, down, up){
+  felt.add(el);
   let id = null, touched = -1e4;
   const end = () => { if (id === null) return; id = null; touched = performance.now(); holding.delete(end); el.classList.remove('down'); up && up(); };
   el.addEventListener('pointerdown', e => {
@@ -419,12 +422,12 @@ putControls(store.get('place', 'top'));
 
 // ---------- Scroll strip ----------
 (() => {
-  const el = $('#scroll'); let y = null, id, far = 0, touched = -1e4;
-  const step = up => online ? N.scroll(up ? 240 : -240, 0) : toast('Not connected to the TV');
+  const el = $('#scroll'); let y = null, id, far = 0, touched = -1e4, turned = 0;
+  const step = up => { if (!online) return toast('Not connected to the TV'); N.tick(); N.scroll(up ? 240 : -240, 0); };
   el.querySelectorAll('button').forEach((b, i) => b.onclick = () => { if (performance.now() - touched > 700) step(!i); });
-  el.addEventListener('pointerdown', e => { if (y !== null) return; id = e.pointerId; y = e.clientY; far = 0; el.setPointerCapture(id); });
+  el.addEventListener('pointerdown', e => { if (y !== null) return; id = e.pointerId; y = e.clientY; far = turned = 0; el.setPointerCapture(id); });
   el.addEventListener('pointermove', e => { if (y === null || e.pointerId !== id) return; far += Math.abs(e.movementY);
-    const d = Math.round((e.clientY - y) * 5); if (Math.abs(d) >= 15) { N.scroll(d, 0); y = e.clientY; } });
+    const d = Math.round((e.clientY - y) * 5); if (Math.abs(d) >= 15) { N.scroll(d, 0); y = e.clientY; turned += Math.abs(d); if (turned >= 120 && online) { turned = 0; N.tick(); } } });   // a light tick, like the notches of a mouse wheel
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, e => { if (e.pointerId !== id || y === null) return;
     y = null; touched = performance.now();              // a tap on either half scrolls one step
     if (n === 'pointerup' && far < 8) { const r = el.getBoundingClientRect(); step(e.clientY < r.top + r.height / 2); } });
@@ -492,7 +495,7 @@ box.addEventListener('input', sync);
 box.addEventListener('focus', () => { if (!box.value) resetText(); box.setSelectionRange(box.value.length, box.value.length); });
 // The TV types at its own cursor, so keep ours at the end too
 document.addEventListener('selectionchange', () => { if (document.activeElement === box && !composing && box.selectionStart === box.selectionEnd && box.selectionEnd !== box.value.length) box.setSelectionRange(box.value.length, box.value.length); });
-$$('#keys button').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { if (!online) return toast('Not connected to the TV'); N.buzz(); key(+b.dataset.k); }; });
+$$('#keys button').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { if (!online) return toast('Not connected to the TV'); key(+b.dataset.k); }; });
 let autoOpened = false;
 function typing(on, auto){
   autoOpened = on && !!auto;
@@ -553,7 +556,7 @@ function paintApps(){
     const h = document.createElement('h2'), d = document.createElement('div'); h.textContent = title; l.append(h, d);
     for (const a of list) {
       const b = document.createElement('button'), n = document.createElement('span'); n.textContent = a.name; b.append(picture(a.id), n);
-      b.onclick = () => { if (!online) return toast('Not connected to the TV'); N.buzz(); N.open(a.id); show('#apps', false); toast('Opening ' + a.name + ' on the TV'); };
+      b.onclick = () => { if (!online) return toast('Not connected to the TV'); N.open(a.id); show('#apps', false); toast('Opening ' + a.name + ' on the TV'); };
       d.append(b);
     }
   }
