@@ -60,5 +60,5 @@ This writes the apps to `dist/`: `.apk` files to install directly and `.aab` fil
 
 - The design follows Google's Material 3 Expressive and Android TV guidelines. Icons are Material Symbols (Apache 2.0).
 - `release/tester.sh` packs both apps and a guide for outside testers.
-- The full version has only been used on one TV (Android 9). The Play version hasn't controlled a TV yet. The app drawer passes its tests but hasn't been tried on a TV.
+- The full version, including the app drawer, has only been used on one TV (Android 9). The Play version hasn't controlled a TV yet.
 - Some TVs turn off their Wi-Fi when asleep, so Wake may not work.
