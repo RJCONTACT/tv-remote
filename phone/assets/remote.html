@@ -53,6 +53,12 @@ header{display:flex;align-items:center;gap:8px;flex:none}
 
 /* Stage = fills the leftover height ("Fill container") */
 #stage{flex:1;min-height:0;display:flex;gap:var(--gap)}
+/* Main controls = Bottom: the circle sits lowest, the buttons are just above it, and spare space goes to the top.
+   The stage is only as tall as the circle, so the slider stays within reach too. The touch area still fills everything */
+[data-place=bottom] #stage{flex:0 1 calc(100vw - 36px)}
+[data-place=bottom][data-in=point] #stage{flex-basis:calc(100vw - 96px)}
+[data-place=bottom][data-in=touch] #stage{flex:1}
+[data-place=bottom] #modes+.row{margin-top:auto}
 #main{flex:1;min-width:0;display:grid;place-items:center;container-type:size;position:relative}
 #pad{width:min(74vw,44vh);width:min(100cqw,100cqh);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--surface);
   display:grid;grid-template:1fr 1.5fr 1fr/1fr 1.5fr 1fr}
@@ -120,6 +126,12 @@ header{display:flex;align-items:center;gap:8px;flex:none}
 .list>:last-child{border-radius:4px 4px 16px 16px}
 .list>button:active{border-radius:16px}
 .list>.line{text-wrap:balance;flex-direction:row;align-items:center;justify-content:space-between}
+/* .seg = a small connected button group, like the mode switch */
+.list>.line{display:flex}
+.seg{display:flex;gap:2px;flex:none}
+.seg button{height:48px;min-width:76px;padding:0 14px;border-radius:24px 8px 8px 24px;background:var(--pressed);color:var(--text)}
+.seg button+button{border-radius:8px 24px 24px 8px}
+.seg button.on{border-radius:24px}
 #code{letter-spacing:3px;text-transform:uppercase}
 #scroll button{background:none;width:48px;height:48px;border-radius:24px}
 /* Hidden layer: only screen readers get this text */
@@ -247,6 +259,7 @@ input[type=checkbox]:checked:active::before{transform:translateX(20px) scale(1.7
   <label>Pointer speed<input type="range" id="speed" min="1" max="10" step="0.5"></label>
   <button id="aim">Calibrate the pointer</button>
   <label class="line">Open the keyboard when I click a text box<input type="checkbox" role="switch" id="auto"></label>
+  <div class="line"><span id="h-place">Main controls</span><div class="seg" role="group" aria-labelledby="h-place"><button data-put="top">Top</button><button data-put="bottom">Bottom</button></div></div>
   <button id="other">Connect to another TV</button>
   </div>
   <button class="on" data-close>Done</button>
@@ -381,6 +394,7 @@ press($('#centre'), () => { N.aim(true); $('#calMsg').textContent = 'Now aim at 
 
 // ---------- Mode switch ----------
 function applyMode(){
+  document.documentElement.dataset.in = mode;
   $$('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-pressed', b.dataset.mode === mode); });
    $('#pad').hidden = mode === 'touch'; $('#touch').hidden = mode !== 'touch'; $('#scroll').hidden = mode !== 'point';
   $('#ok').textContent = mode === 'point' ? 'Click' : 'OK';
@@ -391,6 +405,17 @@ $$('[data-mode]').forEach(b => b.onclick = () => {
   letGo(); mode = b.dataset.mode; store.set('mode', mode); applyMode();
   if (mode === 'point') toast('Pointer off? Calibrate it in Settings');
 });
+
+// ---------- Main controls at the top or bottom ----------
+// Moves the real layers, not just how they look, so screen readers follow the same order
+const stage = $('#stage'), rows = $$('#modes ~ .row');
+function putControls(v){
+  document.documentElement.dataset.place = v;
+  (v === 'bottom' ? [...rows].reverse().concat(stage) : [stage, ...rows]).forEach(x => $('#drawer').before(x));
+  $$('[data-put]').forEach(b => { b.classList.toggle('on', b.dataset.put === v); b.setAttribute('aria-pressed', b.dataset.put === v); });
+}
+$$('[data-put]').forEach(b => b.onclick = () => { store.set('place', b.dataset.put); putControls(b.dataset.put); });
+putControls(store.get('place', 'top'));
 
 // ---------- Scroll strip ----------
 (() => {
