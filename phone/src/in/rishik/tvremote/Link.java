@@ -22,6 +22,8 @@ public class Link {
         void onAddress(String ip);
         /** 0 = left a text box, 1 = in a text box, 2 = in a password box */
         void onField(int kind);
+        /** L = the apps on the TV, I = one app's picture */
+        void onMore(String[] parts);
     }
     /** Makes sure traffic leaves over Wi-Fi even if mobile data or a VPN is on. */
     public interface Binder { void bind(Socket s); void bind(DatagramSocket s); }
@@ -93,6 +95,12 @@ public class Link {
     public void key(int k) { send(new byte[]{'K', (byte) k}); }
     public void power(int p) { send(new byte[]{'Z', (byte) p}); }
     public void releaseAll() { send(new byte[]{'X'}); }
+    /** Asks for the TV's apps. TVs with an older app ignore it. */
+    public void apps(boolean pictures) { send(new byte[]{(byte) (pictures ? 'I' : 'L')}); }
+    public void open(String id) {
+        try { byte[] u = id.getBytes("UTF-8"), m = new byte[u.length + 1]; m[0] = 'A'; System.arraycopy(u, 0, m, 1, u.length); send(m); }
+        catch (UnsupportedEncodingException ignored) {}
+    }
     public void backspace(int n) {
         for (; n > 0; n -= 1000) { int c = Math.min(n, 1000); send(new byte[]{'D', (byte) (c >> 8), (byte) c}); }
     }
@@ -232,6 +240,7 @@ public class Link {
                     if (quit) break;
                     if (t.charAt(0) == 'G') { ready = false; status("taken"); quit = true; break; }  // another phone took over
                     if (t.charAt(0) == 'E') ev.onField(t.charAt(1) - '0');
+                    else if (t.charAt(0) == 'L' || t.charAt(0) == 'I') ev.onMore(t.split("\t", -1));
                     else ev.onInfo(t.substring(2).split("\t"));
                 }
             } finally { if (writer != null) writer.interrupt(); }

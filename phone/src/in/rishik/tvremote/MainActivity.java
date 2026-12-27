@@ -166,6 +166,7 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         if (!same) js("onInfo", new JSONArray(java.util.Arrays.asList(p)));
     }
     @Override public void onField(int kind) { js("onField", new JSONArray().put(kind).opt(0)); }
+    @Override public void onMore(String[] p) { js("onMore", new JSONArray(java.util.Arrays.asList(p))); }
     @Override public void onAddress(String ip) {
         String[] q = pending;
         if (q != null) q[1] = ip; else prefs.edit().putString("ip", ip).apply();
@@ -232,6 +233,8 @@ public class MainActivity extends Activity implements SensorEventListener, Link.
         @JavascriptInterface public void scroll(int v, int h) { link.scroll(v, h); }
         @JavascriptInterface public void text(String t) { link.text(t); }
         @JavascriptInterface public void backspace(int n) { link.backspace(n); }
+        @JavascriptInterface public void apps(boolean pictures) { link.apps(pictures); }
+        @JavascriptInterface public void open(String id) { link.open(id); }
         @JavascriptInterface public void power(int p) { link.power(p); }
         @JavascriptInterface public void keyboard(final boolean show) {
             runOnUiThread(new Runnable() { @Override public void run() {

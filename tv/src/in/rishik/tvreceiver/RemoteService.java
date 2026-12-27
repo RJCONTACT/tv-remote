@@ -125,8 +125,24 @@ public class RemoteService extends AccessibilityService implements Server.Events
         case 'T': try { type(new String(m, 1, m.length - 1, "UTF-8")); } catch (IOException ignored) {} break;
         case 'D': if (m.length == 3) erase(Math.min((m[1] & 255) << 8 | m[2] & 255, 1000)); break;
         case 'X': held = false; break;
+        case 'L': case 'I': apps(m[0] == 'I'); break;
+        case 'A': ui.post(hideCursor);
+            try { Apps.open(this, new String(m, 1, m.length - 1, "UTF-8")); } catch (IOException ignored) {}
+            break;
         case 'Z': if (m.length == 2 && !inject("K " + (m[1] == 0 ? SLEEP : WAKE)) && m[1] == 0) performGlobalAction(8); break;  // 8 = lock screen
         }
+    }
+    /** On its own thread, so buttons keep working while pictures are being made */
+    private void apps(final boolean pictures) {
+        final Server s = server;
+        if (s == null) return;
+        Thread t = new Thread("tv-apps") { @Override public void run() {
+            try {
+                if (!pictures) { s.tell(Apps.list(RemoteService.this)); return; }
+                for (String p : Apps.names(RemoteService.this)) { String i = Apps.picture(RemoteService.this, p); if (i != null && !s.tell(i)) return; }
+            } catch (RuntimeException ignored) {}       // too many apps for one answer from Android; the remote itself still works
+        }};
+        t.setDaemon(true); t.start();
     }
     private static int i32(byte[] m, int i) { return m[i] << 24 | (m[i + 1] & 255) << 16 | (m[i + 2] & 255) << 8 | m[i + 3] & 255; }
 

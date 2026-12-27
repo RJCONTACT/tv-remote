@@ -74,6 +74,13 @@ public class Server {
         if (c != null) try { c.send("E" + kind); } catch (Exception e) { c.close(); }
     }
 
+    /** Something the phone asked for: L = the apps on this TV, I = one app's picture. False when the phone has gone. */
+    public boolean tell(String t) {
+        Client c = active;
+        if (c == null) return false;
+        try { c.send(t); return true; } catch (Exception e) { c.close(); return false; }
+    }
+
     private static void thread(String n, Runnable r) { Thread t = new Thread(r, n); t.setDaemon(true); t.start(); }
 
     private void accept() {

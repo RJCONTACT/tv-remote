@@ -6,11 +6,11 @@ A personal side project by Rishik Jha, designed and built with AI (Claude). The 
 
 ## Download
 
-Latest version: **1.3** (early version)
+Latest version: **1.4** (early version)
 
-- **Phone:** [TV-Remote-Phone.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.3/TV-Remote-Phone.apk)
-- **TV with Android 13 or newer:** [TV-Remote-TV-Android-13-or-newer.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.3/TV-Remote-TV-Android-13-or-newer.apk)
-- **TV with Android 12 or older:** [TV-Remote-TV-Android-12-or-older.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.3/TV-Remote-TV-Android-12-or-older.apk)
+- **Phone:** [TV-Remote-Phone.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.4/TV-Remote-Phone.apk)
+- **TV with Android 13 or newer:** [TV-Remote-TV-Android-13-or-newer.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.4/TV-Remote-TV-Android-13-or-newer.apk)
+- **TV with Android 12 or older:** [TV-Remote-TV-Android-12-or-older.apk](https://github.com/RJCONTACT/tv-remote/releases/download/v1.4/TV-Remote-TV-Android-12-or-older.apk)
 
 You need the phone app and one TV app. [All versions and release notes](https://github.com/RJCONTACT/tv-remote/releases/)
 
@@ -27,6 +27,7 @@ You need the phone app and one TV app. [All versions and release notes](https://
 - **Point:** aim the phone at the TV and a pointer follows
 - **D-pad and Swipe:** move around, tap for OK, hold for more options
 - **Keyboard:** type on the phone, and the text appears on the TV
+- **Apps:** a drawer with the apps on your TV, entertainment first. Tap one to open it on the TV
 - **Media and power:** play, volume, input, home, sleep
 
 ## What's here
@@ -59,5 +60,5 @@ This writes the apps to `dist/`: `.apk` files to install directly and `.aab` fil
 
 - The design follows Google's Material 3 Expressive and Android TV guidelines. Icons are Material Symbols (Apache 2.0).
 - `release/tester.sh` packs both apps and a guide for outside testers.
-- The full version has only been used on one TV (Android 9). The Play version hasn't controlled a TV yet.
+- The full version has only been used on one TV (Android 9). The Play version hasn't controlled a TV yet. The app drawer passes its tests but hasn't been tried on a TV.
 - Some TVs turn off their Wi-Fi when asleep, so Wake may not work.

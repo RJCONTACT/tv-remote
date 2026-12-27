@@ -124,6 +124,18 @@ header{display:flex;align-items:center;gap:8px;flex:none}
 #scroll button{background:none;width:48px;height:48px;border-radius:24px}
 /* Hidden layer: only screen readers get this text */
 .hush{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+/* App drawer: a bottom sheet with a grid, like the one on an Android phone */
+#drawer{flex:none;height:48px;border-radius:24px;gap:6px;background:none;color:var(--muted);margin:-4px 0 -8px}
+#drawer:active{background:var(--raised);border-radius:12px}
+#apps{height:88%;overflow:hidden}
+#appList{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+#appList h2{font-size:14px;font-weight:600;color:var(--muted);margin:8px 4px 4px}
+#appList div{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:4px}
+#appList button{height:auto;min-height:112px;padding:10px 4px;border-radius:20px;background:none;flex-direction:column;justify-content:flex-start;gap:8px;font-size:13px;line-height:1.3;touch-action:pan-y;overflow:hidden}
+#appList button:active{background:var(--pressed);border-radius:12px}
+#appList img,#appList i{width:58px;height:58px;border-radius:18px;object-fit:contain;flex:none}
+#appList i{display:grid;place-items:center;background:var(--box);color:var(--on-box);font:600 24px system-ui,sans-serif}
+#appList span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center;overflow-wrap:anywhere}
 /* Focus variant: a clear ring for keyboards, switches and TalkBack */
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 h1:focus{outline:0}
@@ -200,6 +212,7 @@ input[type=checkbox]:checked:active::before{transform:translateX(20px) scale(1.7
     </div>
     <button data-key="15" aria-label="Change input"><svg viewBox="0 -960 960 960"><path d="M160-160q-33 0-56.5-23.5T80-240v-80q0-17 11.5-28.5T120-360q17 0 28.5 11.5T160-320v80h640v-480H160v80q0 17-11.5 28.5T120-600q-17 0-28.5-11.5T80-640v-80q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm327-280H120q-17 0-28.5-11.5T80-480q0-17 11.5-28.5T120-520h367l-55-54q-12-11-11.5-27.5T432-630q12-12 28.5-12.5T489-631l123 123q12 12 12 28t-12 28L489-329q-12 12-28.5 12T432-329q-11-12-11.5-28.5T432-386l55-54Z"/></svg></button>
   </div>
+  <button id="drawer" hidden><svg viewBox="0 -960 960 960"><path d="M480-528 324-372q-11 11-28 11t-28-11q-11-11-11-28t11-28l184-184q12-12 28-12t28 12l184 184q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-528Z"/></svg><span>Apps</span></button>
 </div>
 
 <div id="type" hidden>
@@ -248,6 +261,12 @@ input[type=checkbox]:checked:active::before{transform:translateX(20px) scale(1.7
   <h1 id="h-pow" tabindex="-1">TV power</h1>
   <p>Some TVs turn their Wi-Fi off while asleep. If Wake doesn't work, use the TV's own remote.</p>
   <button id="sleep">Turn TV off</button><button id="wake">Wake TV</button><button data-close>Cancel</button>
+</div>
+<div class="sheet" id="apps" role="dialog" aria-modal="true" aria-labelledby="h-apps" hidden>
+  <h1 id="h-apps" tabindex="-1">Apps</h1>
+  <p id="appsMsg">Tap an app to open it on the TV.</p>
+  <div id="appList"></div>
+  <button class="on" data-close>Close</button>
 </div>
 <div id="toast" role="status"></div>
 
@@ -308,6 +327,7 @@ function paintState(){
 function onStatus(s){
   base = STATES[s] || STATES.searching; online = s === 'connected'; paintState();
   if (!online) letGo();
+  if (online) { picsAsked = false; N.apps(false); }
   if (s === 'connected') { store.set('paired', '1'); if (!$('#pair').hidden) { show('#pair', false); $('#code').blur(); } applyMode(); }
   if (s === 'unpaired') openPair();
   if (s === 'badcode') { openPair(true); msg('That code didn’t match. Check it on the TV and try again.', true); }
@@ -489,12 +509,38 @@ $('#speed').value = store.get('speed', 5); N.speed(+$('#speed').value); paintSpe
 $('#speed').oninput = e => { store.set('speed', e.target.value); N.speed(+e.target.value); paintSpeed(); };
 $('#auto').checked = store.get('auto', '1') === '1'; $('#auto').onchange = e => store.set('auto', e.target.checked ? '1' : '0');
 
+// ---------- App drawer ----------
+// The TV sends its apps only to phones that ask, so an older TV app simply never shows this button.
+let apps = [], pics = {}, picsAsked = false;
+function onMore(p){
+  if (p[0] === 'L') { apps = []; for (let i = 1; i + 2 < p.length; i += 3) apps.push({id: p[i], name: p[i + 1], fun: p[i + 2] === '1'}); $('#drawer').hidden = false; paintApps(); }
+  if (p[0] === 'I') { pics[p[1]] = 'data:image/png;base64,' + p[2]; const i = document.getElementById('a-' + p[1]); if (i) i.replaceWith(picture(p[1])); }
+}
+function picture(id){
+  const a = apps.find(a => a.id === id), e = document.createElement(pics[id] ? 'img' : 'i');
+  e.id = 'a-' + id; if (pics[id]) { e.src = pics[id]; e.alt = ''; } else { e.textContent = [...(a ? a.name : '?')][0]; e.setAttribute('aria-hidden', 'true'); }
+  return e;
+}
+function paintApps(){
+  const l = $('#appList'); l.textContent = ''; $('#appsMsg').textContent = apps.length ? 'Tap an app to open it on the TV.' : 'No apps found on the TV.';
+  for (const [title, list] of [['Entertainment', apps.filter(a => a.fun)], ['More apps', apps.filter(a => !a.fun)]]) {
+    if (!list.length) continue;
+    const h = document.createElement('h2'), d = document.createElement('div'); h.textContent = title; l.append(h, d);
+    for (const a of list) {
+      const b = document.createElement('button'), n = document.createElement('span'); n.textContent = a.name; b.append(picture(a.id), n);
+      b.onclick = () => { if (!online) return toast('Not connected to the TV'); N.buzz(); N.open(a.id); show('#apps', false); toast('Opening ' + a.name + ' on the TV'); };
+      d.append(b);
+    }
+  }
+}
+$('#drawer').onclick = () => { if (!picsAsked && online) { picsAsked = true; N.apps(true); } show('#apps', true); };
+
 // ---------- Pairing ----------
 const msg = (t, bad) => { $('#pairMsg').textContent = t; $('#pairMsg').className = bad ? 'err' : ''; };
 const reveal = (id, on) => { $(id).hidden = !on; };
 let known = [];
 function openPair(keep){
-  if ($('#pair').hidden) { if (!$('#type').hidden) typing(false); show('#settings', false); show('#power', false); show('#calib', false); show('#pair', true); }
+  if ($('#pair').hidden) { if (!$('#type').hidden) typing(false); show('#settings', false); show('#power', false); show('#calib', false); show('#apps', false); show('#pair', true); }
   reveal('#pairClose', online || store.get('paired') === '1'); if (keep) { reveal('#codeBox', true); if (!target && $('#ipBox').hidden) scan(); return; }
   msg(''); scan();
 }
@@ -528,7 +574,7 @@ $('#who').onclick = () => { if (!online) base === STATES.unpaired || base === ST
 
 // ---------- Called by Android ----------
 function hostBack(){
-  for (const s of ['#settings', '#power', '#calib']) if (!$(s).hidden) { show(s, false); return true; }
+  for (const s of ['#settings', '#power', '#calib', '#apps']) if (!$(s).hidden) { show(s, false); return true; }
   if (!$('#pair').hidden && !$('#pairClose').hidden) { $('#pairClose').onclick(); return true; }
   if (!$('#type').hidden) { dismissed = true; typing(false); return true; }
   return false;

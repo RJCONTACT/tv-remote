@@ -19,6 +19,7 @@ public class T {
     public void onInfo(String[] p) { l.add("info " + Arrays.toString(p)); }
     public void onAddress(String ip) { l.add("addr " + ip); }
     public void onField(int k) { l.add("field " + k); }
+    public void onMore(String[] p) { l.add("more " + p.length + " " + p[0] + " " + p[1] + " " + p[p.length - 1].length()); }
   }
   static boolean until(List<String> l, String s) throws Exception { for (int i = 0; i < 100; i++) { if (l.contains(s)) return true; Thread.sleep(80); } System.out.println("   had: " + l); return false; }
 
@@ -48,6 +49,10 @@ public class T {
     check("long delete split", until(got, "D[3, -24]") && until(got, "D[1, -12]"));
     check("scroll and power", until(got, "S[0, -16, 0, 0]") && until(got, "Z[0]"));
     s.field(2); check("password box reported", until(l.l, "field 2"));
+    k.apps(false); k.apps(true); k.open("com.example.tv");
+    check("asks for apps, opens one", until(got, "L[]") && until(got, "I[]") && until(got, "A" + Arrays.toString("com.example.tv".getBytes())));
+    StringBuilder big = new StringBuilder("I\tcom.example.tv\t"); while (big.length() < 59000) big.append("QUJD");
+    check("app list and a large picture arrive", s.tell("L\tcom.example.tv\tÉxample\t1") && s.tell(big.toString()) && until(l.l, "more 4 L com.example.tv 1") && until(l.l, "more 3 I com.example.tv " + (big.length() - 17)));
     Thread.sleep(6000); check("stays connected for 6s when idle", s.connected() && !l.l.contains("lost"));
 
     Log l2 = new Log(); Link k2 = new Link(l2, null); k2.start("ID1", ip, "ABCD2345");
